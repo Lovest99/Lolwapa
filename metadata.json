@@ -1,0 +1,6 @@
+{
+  "name": "Lolwapa",
+  "description": "Property management operations dashboard, tenant rent and maintenance portal, and vendor dispatch workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

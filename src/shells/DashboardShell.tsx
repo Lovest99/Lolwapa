@@ -1,0 +1,555 @@
+// src/shells/DashboardShell.tsx
+// Modern PC + Mobile shell for /app/*:
+// - Desktop (lg+): Grouped 244px sidebar with brand-tinted active states, live unboxed counts, Cmd/Ctrl+K Quick Jump
+// - Mobile (<lg / 375px): Compact 52px top bar + 56px thumb-zone bottom tab bar (13.3% total sticky height) + More drawer
+
+import React, { useEffect, useMemo, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Building2,
+  CreditCard,
+  ExternalLink,
+  FileSpreadsheet,
+  HardHat,
+  LayoutDashboard,
+  MoreHorizontal,
+  Search,
+  Settings,
+  SlidersHorizontal,
+  Users,
+  Wrench,
+  X,
+} from 'lucide-react';
+import { lolwapaApi } from '../../packages/core/api-client/lolwapa';
+import { Button, Checkbox, Input, Modal, useToast } from '../../packages/ui';
+
+interface NavItemDef {
+  to: string;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  end?: boolean;
+  countKey?: 'overdue' | 'openTickets';
+}
+
+const PORTFOLIO_NAV: NavItemDef[] = [
+  { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/app/properties', label: 'Properties', icon: Building2 },
+  { to: '/app/tenants', label: 'Tenants', icon: Users },
+  { to: '/app/rent', label: 'Rent', icon: CreditCard, countKey: 'overdue' },
+  { to: '/app/tickets', label: 'Tickets', icon: Wrench, countKey: 'openTickets' },
+];
+
+const ADMIN_NAV: NavItemDef[] = [
+  { to: '/app/vendors', label: 'Vendors', icon: HardHat },
+  { to: '/app/statements', label: 'Statements', icon: FileSpreadsheet },
+  { to: '/app/settings', label: 'Settings', icon: Settings },
+];
+
+const MOBILE_PRIMARY_TABS: NavItemDef[] = [
+  { to: '/app', label: 'Home', icon: LayoutDashboard, end: true },
+  { to: '/app/properties', label: 'Properties', icon: Building2 },
+  { to: '/app/rent', label: 'Rent', icon: CreditCard },
+  { to: '/app/tickets', label: 'Tickets', icon: Wrench },
+];
+
+function getBreadcrumb(pathname: string): { parent?: string; current: string } {
+  if (pathname === '/app' || pathname === '/app/') return { current: 'Dashboard' };
+  if (pathname.startsWith('/app/properties/'))
+    return { parent: 'Properties', current: 'Property detail' };
+  if (pathname.startsWith('/app/properties')) return { current: 'Properties' };
+  if (pathname.startsWith('/app/tenants')) return { current: 'Tenants' };
+  if (pathname.startsWith('/app/rent')) return { current: 'Rent ledger' };
+  if (pathname.startsWith('/app/tickets')) return { current: 'Maintenance tickets' };
+  if (pathname.startsWith('/app/vendors')) return { current: 'Vendors' };
+  if (pathname.startsWith('/app/statements')) return { current: 'Owner statements' };
+  if (pathname.startsWith('/app/settings')) return { current: 'Settings' };
+  return { current: 'Dashboard' };
+}
+
+export const DashboardShell: React.FC = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { pushToast } = useToast();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [qaOpen, setQaOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
+  const [quickQuery, setQuickQuery] = useState('');
+  const [, setTick] = useState(0);
+
+  // Subscribe to store so nav counts and org name stay live
+  useEffect(() => {
+    return lolwapaApi.subscribe(() => setTick((n) => n + 1));
+  }, []);
+
+  // Cmd/Ctrl + K Quick Jump shortcut
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setQuickOpen((prev) => !prev);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const snapshot = lolwapaApi.getSnapshot();
+  const qa = lolwapaApi.getQaConfig();
+  const org = snapshot.settings.org;
+  const crumb = getBreadcrumb(location.pathname);
+
+  const navCounts = {
+    overdue: snapshot.invoices.filter((i) => i.status === 'overdue').length,
+    openTickets: snapshot.tickets.filter(
+      (t) => t.status !== 'resolved' && t.status !== 'closed'
+    ).length,
+  };
+
+  const quickResults = useMemo(() => {
+    const q = quickQuery.trim().toLowerCase();
+    const results: { id: string; group: string; label: string; sub: string; to: string }[] = [];
+
+    snapshot.properties.forEach((p) => {
+      if (!q || p.name.toLowerCase().includes(q) || p.address.toLowerCase().includes(q)) {
+        results.push({
+          id: p.id,
+          group: 'Properties',
+          label: p.name,
+          sub: p.address,
+          to: `/app/properties/${p.id}`,
+        });
+      }
+    });
+
+    snapshot.tenants.forEach((t) => {
+      if (!q || t.fullName.toLowerCase().includes(q) || t.phone.toLowerCase().includes(q)) {
+        results.push({
+          id: t.id,
+          group: 'Tenants',
+          label: t.fullName,
+          sub: `${t.phone} · Tenant portal available`,
+          to: `/app/tenants`,
+        });
+      }
+    });
+
+    snapshot.tickets.forEach((t) => {
+      if (!q || t.title.toLowerCase().includes(q) || t.code.toLowerCase().includes(q)) {
+        results.push({
+          id: t.id,
+          group: 'Tickets',
+          label: `${t.code} · ${t.title}`,
+          sub: `${t.category} · ${t.urgency}`,
+          to: `/app/tickets?ticket=${t.id}`,
+        });
+      }
+    });
+
+    if (!q || 'tenant portal'.includes(q) || 'vendor portal'.includes(q)) {
+      results.push(
+        {
+          id: 'portal_t',
+          group: 'Public portals',
+          label: 'Open Tenant Portal preview',
+          sub: '/t/tok_thabo_1a',
+          to: '/t/tok_thabo_1a',
+        },
+        {
+          id: 'portal_v',
+          group: 'Public portals',
+          label: 'Open Vendor Portal preview',
+          sub: '/v/vtok_kagiso_plumb',
+          to: '/v/vtok_kagiso_plumb',
+        }
+      );
+    }
+
+    return results.slice(0, 10);
+  }, [quickQuery, snapshot.properties, snapshot.tenants, snapshot.tickets]);
+
+  const toggleQa = (patch: Partial<typeof qa>) => {
+    lolwapaApi.setQaConfig(patch);
+    setTick((n) => n + 1);
+  };
+
+  const renderGroup = (title: string, items: NavItemDef[], onNavigate?: () => void) => (
+    <div className="space-y-1">
+      <p className="px-3 text-xs font-medium text-slate-400">{title}</p>
+      <div className="space-y-0.5">
+        {items.map((item) => {
+          const Icon = item.icon;
+          const count = item.countKey ? navCounts[item.countKey] : 0;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              onClick={onNavigate}
+              style={({ isActive }) =>
+                isActive
+                  ? {
+                      backgroundColor: 'var(--brand-color-soft)',
+                      color: 'var(--brand-color)',
+                    }
+                  : undefined
+              }
+              className={({ isActive }) =>
+                `flex items-center justify-between gap-2 px-3 min-h-[44px] sm:min-h-[38px] rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                  isActive
+                    ? 'font-semibold'
+                    : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/80'
+                }`
+              }
+            >
+              <span className="inline-flex items-center gap-2.5 min-w-0">
+                <Icon className="h-4 w-4 shrink-0" />
+                <span className="truncate">{item.label}</span>
+              </span>
+              {count > 0 && (
+                <span className="text-xs font-mono tabular-nums opacity-75">{count}</span>
+              )}
+            </NavLink>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  const isMoreActive =
+    location.pathname.startsWith('/app/tenants') ||
+    location.pathname.startsWith('/app/vendors') ||
+    location.pathname.startsWith('/app/statements') ||
+    location.pathname.startsWith('/app/settings');
+
+  return (
+    <div className="min-h-screen bg-[#F6F7F9] flex">
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex lg:flex-col lg:w-[244px] lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/90 z-30">
+        <div className="h-14 px-5 flex items-center gap-2.5 border-b border-slate-200/80">
+          {org.logoUrl ? (
+            <img
+              src={org.logoUrl}
+              alt={org.name}
+              referrerPolicy="no-referrer"
+              className="h-7 w-7 rounded-lg object-cover border border-slate-200 shrink-0"
+            />
+          ) : (
+            <div
+              className="h-7 w-7 rounded-lg flex items-center justify-center text-white font-display font-bold text-sm shrink-0 shadow-xs"
+              style={{ backgroundColor: 'var(--brand-color)' }}
+            >
+              L
+            </div>
+          )}
+          <span className="font-display font-bold text-base tracking-tight text-slate-950 truncate">
+            Lolwapa
+          </span>
+        </div>
+
+        <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+          {renderGroup('Portfolio', PORTFOLIO_NAV)}
+          {renderGroup('Operations', ADMIN_NAV)}
+        </nav>
+
+        {/* Workspace Footer & QA Switcher */}
+        <div className="p-3 border-t border-slate-200/80 space-y-2 bg-slate-50/50">
+          <div className="px-2">
+            <p className="text-xs font-semibold text-slate-800 truncate">{org.name}</p>
+            <p className="text-[11px] text-slate-500 font-mono">{org.currency} · {org.timezone.split('/')[1] || org.timezone}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setQaOpen(true)}
+            className="w-full flex items-center justify-between gap-2 px-3 min-h-[36px] rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 shrink-0" />
+              Portals & QA controls
+            </span>
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile More Sheet / Drawer */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden flex items-end bg-slate-950/45 backdrop-blur-[2px] animate-overlay-in"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) setMobileMenuOpen(false);
+          }}
+        >
+          <div className="w-full max-h-[85vh] bg-white rounded-t-2xl flex flex-col border-t border-slate-200 shadow-2xl overflow-hidden animate-drawer-in">
+            <div className="flex justify-center pt-2.5 pb-1">
+              <div className="w-10 h-1 rounded-full bg-slate-300" aria-hidden="true" />
+            </div>
+            <div className="px-5 py-3 flex items-center justify-between border-b border-slate-200/80">
+              <div className="min-w-0">
+                <p className="font-display font-bold text-base text-slate-950 truncate">
+                  {org.name}
+                </p>
+                <p className="text-xs text-slate-500">All sections & public portals</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+              {renderGroup('Portfolio', PORTFOLIO_NAV, () => setMobileMenuOpen(false))}
+              {renderGroup('Operations', ADMIN_NAV, () => setMobileMenuOpen(false))}
+            </div>
+            <div className="p-4 pb-safe border-t border-slate-200/80 bg-slate-50/70 grid grid-cols-2 gap-2.5">
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate('/t/tok_thabo_1a');
+                }}
+              >
+                Tenant portal
+              </Button>
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  setQaOpen(true);
+                }}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                QA controls
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Content Viewport */}
+      <div className="flex-1 lg:pl-[244px] flex flex-col min-w-0">
+        <header className="sticky top-0 z-20 h-[52px] lg:h-14 bg-white/92 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4">
+          {/* Left: Brand on mobile / Breadcrumb on desktop */}
+          <div className="flex items-center gap-2 text-sm min-w-0">
+            <div
+              className="lg:hidden h-7 w-7 rounded-lg flex items-center justify-center text-white font-display font-bold text-xs shrink-0"
+              style={{ backgroundColor: 'var(--brand-color)' }}
+            >
+              L
+            </div>
+            <Link
+              to="/app"
+              className="text-slate-500 hover:text-slate-900 transition-colors hidden lg:inline whitespace-nowrap"
+            >
+              {org.name}
+            </Link>
+            <span className="text-slate-300 hidden lg:inline" aria-hidden="true">
+              /
+            </span>
+            {crumb.parent && (
+              <>
+                <Link
+                  to="/app/properties"
+                  className="text-slate-500 hover:text-slate-900 hidden sm:inline whitespace-nowrap"
+                >
+                  {crumb.parent}
+                </Link>
+                <span className="text-slate-300 hidden sm:inline" aria-hidden="true">
+                  /
+                </span>
+              </>
+            )}
+            <span className="font-semibold text-slate-950 truncate">{crumb.current}</span>
+          </div>
+
+          {/* Right: Quick Search + QA alert if active */}
+          <div className="flex items-center gap-2 shrink-0">
+            {(qa.emptyMode || qa.simulateError) && (
+              <button
+                type="button"
+                onClick={() => setQaOpen(true)}
+                className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap cursor-pointer"
+              >
+                {qa.emptyMode ? 'Empty QA' : 'Error QA'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setQuickQuery('');
+                setQuickOpen(true);
+              }}
+              aria-label="Quick search"
+              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 sm:px-3 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 text-xs text-slate-500 transition-colors cursor-pointer"
+            >
+              <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-slate-500" />
+              <span className="hidden sm:inline">Quick jump...</span>
+              <kbd className="hidden md:inline font-mono text-[10px] text-slate-400 bg-white border border-slate-200 rounded px-1.5 py-0.5">
+                ⌘K
+              </kbd>
+            </button>
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-7 max-w-[1360px] w-full mx-auto">
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Mobile Fixed Bottom Tab Bar (56px height, ergonomic thumb zone) */}
+      <nav
+        aria-label="Mobile navigation"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 pb-safe"
+      >
+        <div className="grid grid-cols-5 h-14 items-center">
+          {MOBILE_PRIMARY_TABS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
+                style={({ isActive }) =>
+                  isActive ? { color: 'var(--brand-color)' } : undefined
+                }
+                className={({ isActive }) =>
+                  `h-full flex flex-col items-center justify-center gap-0.5 transition-colors ${
+                    isActive ? 'font-semibold' : 'text-slate-500'
+                  }`
+                }
+              >
+                <Icon className="h-5 w-5" />
+                <span className="text-[11px] leading-none">{item.label}</span>
+              </NavLink>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            style={isMoreActive ? { color: 'var(--brand-color)' } : undefined}
+            className={`h-full flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer ${
+              isMoreActive ? 'font-semibold' : 'text-slate-500'
+            }`}
+          >
+            <MoreHorizontal className="h-5 w-5" />
+            <span className="text-[11px] leading-none">More</span>
+          </button>
+        </div>
+      </nav>
+
+      {/* Quick Jump Command Modal (Cmd/Ctrl + K) */}
+      <Modal
+        open={quickOpen}
+        onClose={() => setQuickOpen(false)}
+        title="Quick jump"
+        subtitle="Search properties, tenants, maintenance tickets, or public portals."
+      >
+        <div className="space-y-4">
+          <Input
+            autoFocus
+            placeholder="Type a property name, tenant, or ticket code (e.g. LWP-1042)..."
+            value={quickQuery}
+            onChange={(e) => setQuickQuery(e.target.value)}
+            aria-label="Search workspace"
+          />
+          {quickResults.length === 0 ? (
+            <p className="text-sm text-slate-500 text-center py-6">
+              No matches found for &ldquo;{quickQuery}&rdquo;. Try a property name or ticket code.
+            </p>
+          ) : (
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+              {quickResults.map((res) => (
+                <button
+                  key={res.id}
+                  type="button"
+                  onClick={() => {
+                    setQuickOpen(false);
+                    navigate(res.to);
+                  }}
+                  className="w-full text-left px-4 py-3 hover:bg-slate-50 flex items-center justify-between gap-3 cursor-pointer min-h-[48px]"
+                >
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-slate-900 truncate">{res.label}</p>
+                    <p className="text-xs text-slate-500 truncate mt-0.5">{res.sub}</p>
+                  </div>
+                  <span className="text-xs text-slate-400 shrink-0">{res.group}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </Modal>
+
+      {/* Portals & QA Testing Modal */}
+      <Modal
+        open={qaOpen}
+        onClose={() => setQaOpen(false)}
+        title="Public Portals & QA Testing Controls"
+        subtitle="Launch tokenized public portals or toggle edge states to verify rollback and empty states."
+      >
+        <div className="space-y-6">
+          <div className="space-y-2.5">
+            <h3 className="text-sm font-semibold text-slate-900">Public Link Portals</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  setQaOpen(false);
+                  navigate('/t/tok_thabo_1a');
+                }}
+              >
+                Tenant Portal (/t/tok_thabo_1a)
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  setQaOpen(false);
+                  navigate('/v/vtok_kagiso_plumb');
+                }}
+              >
+                Vendor Portal (/v/vtok_kagiso_plumb)
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-200 space-y-2">
+            <h3 className="text-sm font-semibold text-slate-900">Verification Toggles</h3>
+            <Checkbox
+              label="Simulate empty workspace (inspect every empty state & CTA)"
+              checked={qa.emptyMode}
+              onChange={(e) => toggleQa({ emptyMode: e.target.checked })}
+            />
+            <Checkbox
+              label="Simulate API failures (verify optimistic rollback & retry toast)"
+              checked={qa.simulateError}
+              onChange={(e) => toggleQa({ simulateError: e.target.checked })}
+            />
+          </div>
+
+          <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
+            <p className="text-xs text-slate-500">Restore seeded Gaborone portfolio data.</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                lolwapaApi.resetDemoData();
+                setTick((n) => n + 1);
+                pushToast({ variant: 'info', title: 'Workspace data reset to initial seed.' });
+                setQaOpen(false);
+              }}
+            >
+              Reset seed data
+            </Button>
+          </div>
+        </div>
+      </Modal>
+    </div>
+  );
+};
