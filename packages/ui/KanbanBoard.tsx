@@ -297,18 +297,18 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
         })}
       </div>
 
-      {/* Mobile (< md) Quick-Jump Strip + Grouped List with Sticky Headers */}
+      {/* Mobile (< md) Zero-Scroll Quick-Jump Grid + Grouped List with Sticky Headers */}
       <div className="md:hidden space-y-4">
         {nonEmptyColumns.length > 1 && (
-          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <div className="grid grid-cols-3 gap-1.5">
             {nonEmptyColumns.map((status) => (
               <a
                 key={status}
                 href={`#ticket-group-${status}`}
-                className="min-h-[38px] px-3 inline-flex items-center gap-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 whitespace-nowrap shrink-0"
+                className="min-h-[40px] px-2.5 inline-flex items-center justify-between gap-1 rounded-xl bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] text-xs font-medium text-slate-700 active:scale-[0.98] transition-transform"
               >
-                <span>{TICKET_STATUS_LABELS[status]}</span>
-                <span className="font-mono tabular-nums text-slate-400">
+                <span className="truncate">{TICKET_STATUS_LABELS[status]}</span>
+                <span className="font-mono tabular-nums text-slate-400 shrink-0">
                   {grouped[status].length}
                 </span>
               </a>
@@ -325,7 +325,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               aria-label={`${TICKET_STATUS_LABELS[status]} tickets`}
               className="scroll-mt-16"
             >
-              <div className="sticky top-[52px] z-10 -mx-4 px-4 py-2.5 bg-[#F6F7F9]/95 backdrop-blur-sm border-y border-slate-200 flex items-center justify-between">
+              <div className="sticky top-[52px] z-10 -mx-4 px-4 py-2 bg-[#F4F6F9]/95 backdrop-blur-sm border-y border-slate-200/80 flex items-center justify-between">
                 <TicketStatusPill status={status} />
                 <span className="text-xs font-mono tabular-nums text-slate-600">
                   {colItems.length} {colItems.length === 1 ? 'ticket' : 'tickets'}

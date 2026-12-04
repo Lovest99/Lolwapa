@@ -11,6 +11,8 @@ import {
 } from '../../../packages/core/schemas/lolwapa';
 import {
   Button,
+  DiscHubAcceptedStrip,
+  DiscHubLogo,
   EmptyState,
   RentStatusPill,
   Skeleton,
@@ -205,11 +207,14 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* 2. Collected vs Due this month (bar) */}
-        <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-5 flex flex-col justify-between">
+        <div className="surface-tint-brand border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-medium text-slate-500">Collected vs due</p>
-              <span className="text-xs font-mono font-semibold tabular-nums text-slate-700">
+              <p className="text-xs font-medium text-slate-600">Collected vs due</p>
+              <span
+                className="text-xs font-mono font-semibold tabular-nums"
+                style={{ color: 'var(--brand-color)' }}
+              >
                 {collectionPct}%
               </span>
             </div>
@@ -221,12 +226,12 @@ export const DashboardPage: React.FC = () => {
             </p>
           </div>
           <div className="mt-4">
-            <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div className="h-2 w-full rounded-full bg-slate-200/70 overflow-hidden">
               <div
                 className="h-full rounded-full transition-[width] duration-300"
                 style={{
                   width: `${collectionPct}%`,
-                  backgroundColor: 'var(--brand-color)',
+                  background: 'var(--brand-gradient)',
                 }}
               />
             </div>
@@ -300,12 +305,12 @@ export const DashboardPage: React.FC = () => {
                   className="flex-1 flex flex-col items-center gap-1 h-full justify-end cursor-pointer group"
                 >
                   <div
-                    className="w-full rounded-sm transition-all duration-150"
+                    className="w-full rounded-md transition-all duration-150"
                     style={{
                       height: `${heightPct}%`,
-                      backgroundColor:
+                      background:
                         d.amount > 0
-                          ? 'var(--brand-color)'
+                          ? 'var(--brand-gradient)'
                           : isSelected
                           ? '#CBD5E1'
                           : '#E2E8F0',
@@ -397,6 +402,10 @@ export const DashboardPage: React.FC = () => {
                 </tr>
               </tfoot>
             </table>
+          </div>
+          <div className="px-5 py-3 border-t border-slate-100 bg-slate-50/40 flex flex-wrap items-center justify-between gap-2">
+            <DiscHubLogo compact />
+            <DiscHubAcceptedStrip rails={snapshot.settings.org.enabledPaymentRails} size="xs" />
           </div>
         </section>
 

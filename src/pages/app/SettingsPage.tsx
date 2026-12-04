@@ -1,6 +1,7 @@
 // src/pages/app/SettingsPage.tsx
 import React, { useEffect, useState } from 'react';
-import { Trash2, UserPlus } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { lolwapaApi } from '../../../packages/core/api-client/lolwapa';
 import {
   URGENCY_LABELS,
@@ -15,6 +16,8 @@ import {
 import {
   Button,
   Checkbox,
+  DiscHubAcceptedStrip,
+  DiscHubLogo,
   EmptyState,
   Input,
   Modal,
@@ -333,6 +336,46 @@ export const SettingsPage: React.FC = () => {
             photos={logoPhotos}
             onChange={setLogoPhotos}
           />
+
+          {/* Multi-Tenant Workspace & DiscHub Payment Gateway Card */}
+          <div className="surface-tint-brand rounded-2xl border border-slate-200/90 p-4 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <DiscHubLogo compact />
+                <span className="text-xs text-slate-400">·</span>
+                <span className="text-xs font-mono text-slate-600">{orgForm.dischubMerchantId}</span>
+              </div>
+              <Link
+                to="/super-admin"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+                style={{ color: 'var(--brand-color)' }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Manage in Super Admin
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div className="bg-white/90 border border-slate-200/70 rounded-xl px-3 py-2">
+                <p className="text-slate-500">Workspace domain</p>
+                <p className="font-mono font-semibold text-slate-900 truncate mt-0.5">
+                  {orgForm.customDomain || `${orgForm.slug}.lolwapa.app`}
+                </p>
+              </div>
+              <div className="bg-white/90 border border-slate-200/70 rounded-xl px-3 py-2">
+                <p className="text-slate-500">Plan &amp; quota</p>
+                <p className="font-semibold text-slate-900 capitalize mt-0.5">
+                  {orgForm.plan} · {orgForm.unitQuota} units
+                </p>
+              </div>
+              <div className="bg-white/90 border border-slate-200/70 rounded-xl px-3 py-2">
+                <p className="text-slate-500">Active DiscHub rails</p>
+                <p className="font-mono font-semibold text-slate-900 mt-0.5">
+                  {orgForm.enabledPaymentRails.length} local rails live
+                </p>
+              </div>
+            </div>
+            <DiscHubAcceptedStrip rails={orgForm.enabledPaymentRails} />
+          </div>
 
           <div className="pt-3 border-t border-slate-100 flex justify-end">
             <Button type="submit">Save organization</Button>

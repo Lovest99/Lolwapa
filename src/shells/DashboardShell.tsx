@@ -1,20 +1,24 @@
 // src/shells/DashboardShell.tsx
-// Modern PC + Mobile shell for /app/*:
-// - Desktop (lg+): Grouped 244px sidebar with brand-tinted active states, live unboxed counts, Cmd/Ctrl+K Quick Jump
-// - Mobile (<lg / 375px): Compact 52px top bar + 56px thumb-zone bottom tab bar (13.3% total sticky height) + More drawer
+// Modern PC + Mobile multi-tenant shell for /app/*:
+// - Desktop (lg+): Compact 248px sidebar with multi-tenant workspace switcher, gradient brand emblem, live counts, Cmd/Ctrl+K Quick Jump, Super Admin link
+// - Mobile (<lg / 375px): Compact 52px top bar + 56px thumb-zone bottom tab bar (<= 13.5% total sticky height) + More drawer with workspace switcher
 
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2,
+  Check,
+  ChevronsUpDown,
   CreditCard,
   ExternalLink,
   FileSpreadsheet,
+  Globe,
   HardHat,
   LayoutDashboard,
   MoreHorizontal,
   Search,
   Settings,
+  ShieldCheck,
   SlidersHorizontal,
   Users,
   Wrench,
@@ -73,10 +77,11 @@ export const DashboardShell: React.FC = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [qaOpen, setQaOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
   const [, setTick] = useState(0);
 
-  // Subscribe to store so nav counts and org name stay live
+  // Subscribe to store so nav counts, active workspace, and org brand stay live
   useEffect(() => {
     return lolwapaApi.subscribe(() => setTick((n) => n + 1));
   }, []);
@@ -94,15 +99,33 @@ export const DashboardShell: React.FC = () => {
   }, []);
 
   const snapshot = lolwapaApi.getSnapshot();
+  const organizations = lolwapaApi.getOrganizationsList();
   const qa = lolwapaApi.getQaConfig();
   const org = snapshot.settings.org;
   const crumb = getBreadcrumb(location.pathname);
+
+  const primaryTenantToken = snapshot.tenants[0]?.portalToken ?? 'tok_thabo_1a';
+  const primaryVendorToken = snapshot.vendors[0]?.portalToken ?? 'vtok_kagiso_plumb';
 
   const navCounts = {
     overdue: snapshot.invoices.filter((i) => i.status === 'overdue').length,
     openTickets: snapshot.tickets.filter(
       (t) => t.status !== 'resolved' && t.status !== 'closed'
     ).length,
+  };
+
+  const handleSwitchWorkspace = (orgId: string) => {
+    const switched = lolwapaApi.switchActiveOrganization(orgId);
+    setWorkspaceOpen(false);
+    setMobileMenuOpen(false);
+    pushToast({
+      variant: 'success',
+      title: `Switched to ${switched.name}`,
+      description: `Isolated workspace loaded (${switched.currency} · ${switched.plan}).`,
+    });
+    if (location.pathname.startsWith('/app/properties/')) {
+      navigate('/app/properties');
+    }
   };
 
   const quickResults = useMemo(() => {
@@ -145,27 +168,55 @@ export const DashboardShell: React.FC = () => {
       }
     });
 
-    if (!q || 'tenant portal'.includes(q) || 'vendor portal'.includes(q)) {
+    if (
+      !q ||
+      'super admin'.includes(q) ||
+      'multi-tenant'.includes(q) ||
+      'tenant portal'.includes(q) ||
+      'vendor portal'.includes(q) ||
+      'landing'.includes(q)
+    ) {
       results.push(
+        {
+          id: 'super_admin',
+          group: 'Platform',
+          label: 'Super Admin Console',
+          sub: 'Multi-tenant organizations, quotas & DiscHub rails',
+          to: '/super-admin',
+        },
         {
           id: 'portal_t',
           group: 'Public portals',
           label: 'Open Tenant Portal preview',
-          sub: '/t/tok_thabo_1a',
-          to: '/t/tok_thabo_1a',
+          sub: `/t/${primaryTenantToken}`,
+          to: `/t/${primaryTenantToken}`,
         },
         {
           id: 'portal_v',
           group: 'Public portals',
           label: 'Open Vendor Portal preview',
-          sub: '/v/vtok_kagiso_plumb',
-          to: '/v/vtok_kagiso_plumb',
+          sub: `/v/${primaryVendorToken}`,
+          to: `/v/${primaryVendorToken}`,
+        },
+        {
+          id: 'landing_home',
+          group: 'Platform',
+          label: 'Lolwapa Landing Page',
+          sub: 'Public showcase & workspace onboarding',
+          to: '/',
         }
       );
     }
 
     return results.slice(0, 10);
-  }, [quickQuery, snapshot.properties, snapshot.tenants, snapshot.tickets]);
+  }, [
+    quickQuery,
+    snapshot.properties,
+    snapshot.tenants,
+    snapshot.tickets,
+    primaryTenantToken,
+    primaryVendorToken,
+  ]);
 
   const toggleQa = (patch: Partial<typeof qa>) => {
     lolwapaApi.setQaConfig(patch);
@@ -174,7 +225,9 @@ export const DashboardShell: React.FC = () => {
 
   const renderGroup = (title: string, items: NavItemDef[], onNavigate?: () => void) => (
     <div className="space-y-1">
-      <p className="px-3 text-xs font-medium text-slate-400">{title}</p>
+      <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+        {title}
+      </p>
       <div className="space-y-0.5">
         {items.map((item) => {
           const Icon = item.icon;
@@ -188,15 +241,16 @@ export const DashboardShell: React.FC = () => {
               style={({ isActive }) =>
                 isActive
                   ? {
-                      backgroundColor: 'var(--brand-color-soft)',
+                      background: 'var(--brand-surface-gradient)',
                       color: 'var(--brand-color)',
+                      borderColor: 'color-mix(in srgb, var(--brand-color) 18%, transparent)',
                     }
                   : undefined
               }
               className={({ isActive }) =>
-                `flex items-center justify-between gap-2 px-3 min-h-[44px] sm:min-h-[38px] rounded-lg text-sm font-medium transition-colors whitespace-nowrap ${
+                `flex items-center justify-between gap-2 px-3 min-h-[42px] sm:min-h-[36px] rounded-xl text-sm font-medium border border-transparent transition-all whitespace-nowrap ${
                   isActive
-                    ? 'font-semibold'
+                    ? 'font-semibold shadow-[0_1px_2px_rgba(15,23,42,0.04)]'
                     : 'text-slate-600 hover:text-slate-950 hover:bg-slate-100/80'
                 }`
               }
@@ -206,7 +260,7 @@ export const DashboardShell: React.FC = () => {
                 <span className="truncate">{item.label}</span>
               </span>
               {count > 0 && (
-                <span className="text-xs font-mono tabular-nums opacity-75">{count}</span>
+                <span className="text-xs font-mono tabular-nums opacity-80">{count}</span>
               )}
             </NavLink>
           );
@@ -222,45 +276,132 @@ export const DashboardShell: React.FC = () => {
     location.pathname.startsWith('/app/settings');
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex">
+    <div className="min-h-screen bg-[#F4F6F9] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[244px] lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/90 z-30">
-        <div className="h-14 px-5 flex items-center gap-2.5 border-b border-slate-200/80">
-          {org.logoUrl ? (
-            <img
-              src={org.logoUrl}
-              alt={org.name}
-              referrerPolicy="no-referrer"
-              className="h-7 w-7 rounded-lg object-cover border border-slate-200 shrink-0"
-            />
-          ) : (
-            <div
-              className="h-7 w-7 rounded-lg flex items-center justify-center text-white font-display font-bold text-sm shrink-0 shadow-xs"
-              style={{ backgroundColor: 'var(--brand-color)' }}
-            >
-              L
-            </div>
-          )}
-          <span className="font-display font-bold text-base tracking-tight text-slate-950 truncate">
-            Lolwapa
+      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/90 z-30">
+        {/* Brand Row */}
+        <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-200/80">
+          <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
+            {org.logoUrl ? (
+              <img
+                src={org.logoUrl}
+                alt={org.name}
+                referrerPolicy="no-referrer"
+                className="h-7 w-7 rounded-xl object-cover border border-slate-200 shrink-0"
+              />
+            ) : (
+              <div
+                className="h-7 w-7 rounded-xl flex items-center justify-center text-white font-display font-bold text-sm shrink-0 shadow-xs"
+                style={{ background: 'var(--brand-gradient)' }}
+              >
+                L
+              </div>
+            )}
+            <span className="font-display font-bold text-base tracking-tight text-slate-950 truncate group-hover:opacity-80 transition-opacity">
+              Lolwapa
+            </span>
+          </Link>
+          <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
+            {org.currency}
           </span>
         </div>
 
-        <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-5 space-y-6">
+        {/* Compact Multi-Tenant Workspace Switcher */}
+        <div className="px-3 pt-3 pb-1 relative">
+          <button
+            type="button"
+            onClick={() => setWorkspaceOpen((v) => !v)}
+            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span
+                className="h-6 w-6 rounded-lg text-white text-[11px] font-bold flex items-center justify-center shrink-0"
+                style={{ background: 'var(--brand-gradient)' }}
+              >
+                {org.name.slice(0, 1).toUpperCase()}
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-semibold text-slate-900 truncate leading-tight">
+                  {org.name}
+                </p>
+                <p className="text-[10px] text-slate-500 font-mono truncate leading-tight mt-0.5 capitalize">
+                  {org.plan} · {organizations.length} orgs
+                </p>
+              </div>
+            </div>
+            <ChevronsUpDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+          </button>
+
+          {workspaceOpen && (
+            <div className="absolute left-3 right-3 top-[62px] z-40 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 space-y-0.5">
+              <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                Switch workspace
+              </p>
+              {organizations.map((item) => {
+                const isCurrent = item.id === org.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleSwitchWorkspace(item.id)}
+                    className={`w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left text-xs transition-colors cursor-pointer ${
+                      isCurrent
+                        ? 'bg-slate-100 font-semibold text-slate-950'
+                        : 'text-slate-700 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="h-2.5 w-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: item.brandColor }}
+                      />
+                      <span className="truncate">{item.name}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 shrink-0 font-mono text-[10px] text-slate-500">
+                      {item.currency}
+                      {isCurrent && <Check className="h-3.5 w-3.5 text-emerald-600" />}
+                    </span>
+                  </button>
+                );
+              })}
+              <div className="pt-1 mt-1 border-t border-slate-100">
+                <Link
+                  to="/super-admin"
+                  onClick={() => setWorkspaceOpen(false)}
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-teal-700 hover:bg-teal-50 transition-colors"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
+                  Super Admin Console
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
           {renderGroup('Portfolio', PORTFOLIO_NAV)}
           {renderGroup('Operations', ADMIN_NAV)}
         </nav>
 
-        {/* Workspace Footer & QA Switcher */}
-        <div className="p-3 border-t border-slate-200/80 space-y-2 bg-slate-50/50">
-          <div className="px-2">
-            <p className="text-xs font-semibold text-slate-800 truncate">{org.name}</p>
-            <p className="text-[11px] text-slate-500 font-mono">{org.currency} · {org.timezone.split('/')[1] || org.timezone}</p>
-          </div>
+        {/* Platform Footer: Super Admin + Portals/QA */}
+        <div className="p-3 border-t border-slate-200/80 space-y-1.5 bg-slate-50/50">
+          <Link
+            to="/super-admin"
+            className="w-full flex items-center justify-between gap-2 px-3 min-h-[36px] rounded-xl text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-95"
+            style={{
+              background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #115E59 100%)',
+            }}
+          >
+            <span className="inline-flex items-center gap-2 truncate">
+              <ShieldCheck className="h-3.5 w-3.5 text-teal-300 shrink-0" />
+              Super Admin
+            </span>
+            <span className="text-[10px] font-mono text-teal-200">{organizations.length}</span>
+          </Link>
           <button
             type="button"
             onClick={() => setQaOpen(true)}
-            className="w-full flex items-center justify-between gap-2 px-3 min-h-[36px] rounded-lg text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-colors cursor-pointer"
+            className="w-full flex items-center justify-between gap-2 px-3 min-h-[34px] rounded-xl text-xs font-medium text-slate-700 bg-white hover:bg-slate-50 border border-slate-200 transition-colors cursor-pointer"
           >
             <span className="inline-flex items-center gap-2 truncate">
               <SlidersHorizontal className="h-3.5 w-3.5 text-slate-500 shrink-0" />
@@ -278,7 +419,7 @@ export const DashboardShell: React.FC = () => {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
         >
-          <div className="w-full max-h-[85vh] bg-white rounded-t-2xl flex flex-col border-t border-slate-200 shadow-2xl overflow-hidden animate-drawer-in">
+          <div className="w-full max-h-[88vh] bg-white rounded-t-3xl flex flex-col border-t border-slate-200 shadow-2xl overflow-hidden animate-drawer-in">
             <div className="flex justify-center pt-2.5 pb-1">
               <div className="w-10 h-1 rounded-full bg-slate-300" aria-hidden="true" />
             </div>
@@ -287,34 +428,101 @@ export const DashboardShell: React.FC = () => {
                 <p className="font-display font-bold text-base text-slate-950 truncate">
                   {org.name}
                 </p>
-                <p className="text-xs text-slate-500">All sections & public portals</p>
+                <p className="text-xs text-slate-500">
+                  Switch organization or jump to any portal
+                </p>
               </div>
               <button
                 type="button"
                 aria-label="Close menu"
                 onClick={() => setMobileMenuOpen(false)}
-                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="min-h-[44px] min-w-[44px] -mr-2 flex items-center justify-center rounded-xl text-slate-600 hover:bg-slate-100 cursor-pointer"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+              {/* Mobile Multi-Tenant Workspace Switcher */}
+              <div className="px-1 space-y-2">
+                <p className="px-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Workspaces ({organizations.length})
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  {organizations.map((item) => {
+                    const isCurrent = item.id === org.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => handleSwitchWorkspace(item.id)}
+                        className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
+                          isCurrent
+                            ? 'border-slate-900 bg-slate-900 text-white'
+                            : 'border-slate-200 bg-white text-slate-800 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span
+                          className="h-2.5 w-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: item.brandColor }}
+                        />
+                        <span className="min-w-0">
+                          <span className="block text-xs font-semibold truncate">{item.name}</span>
+                          <span
+                            className={`block text-[10px] font-mono ${
+                              isCurrent ? 'text-slate-300' : 'text-slate-500'
+                            }`}
+                          >
+                            {item.currency} · {item.plan}
+                          </span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {renderGroup('Portfolio', PORTFOLIO_NAV, () => setMobileMenuOpen(false))}
               {renderGroup('Operations', ADMIN_NAV, () => setMobileMenuOpen(false))}
             </div>
-            <div className="p-4 pb-safe border-t border-slate-200/80 bg-slate-50/70 grid grid-cols-2 gap-2.5">
+            <div className="p-4 pb-safe border-t border-slate-200/80 bg-slate-50/70 grid grid-cols-2 gap-2">
               <Button
                 variant="secondary"
+                size="sm"
                 fullWidth
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  navigate('/t/tok_thabo_1a');
+                  navigate('/super-admin');
+                }}
+              >
+                <ShieldCheck className="h-4 w-4" />
+                Super Admin
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate(`/t/${primaryTenantToken}`);
                 }}
               >
                 Tenant portal
               </Button>
               <Button
                 variant="secondary"
+                size="sm"
+                fullWidth
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  navigate('/');
+                }}
+              >
+                <Globe className="h-4 w-4" />
+                Landing page
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
                 fullWidth
                 onClick={() => {
                   setMobileMenuOpen(false);
@@ -330,16 +538,18 @@ export const DashboardShell: React.FC = () => {
       )}
 
       {/* Main Content Viewport */}
-      <div className="flex-1 lg:pl-[244px] flex flex-col min-w-0">
+      <div className="flex-1 lg:pl-[248px] flex flex-col min-w-0">
         <header className="sticky top-0 z-20 h-[52px] lg:h-14 bg-white/92 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4">
           {/* Left: Brand on mobile / Breadcrumb on desktop */}
           <div className="flex items-center gap-2 text-sm min-w-0">
-            <div
-              className="lg:hidden h-7 w-7 rounded-lg flex items-center justify-center text-white font-display font-bold text-xs shrink-0"
-              style={{ backgroundColor: 'var(--brand-color)' }}
+            <Link
+              to="/"
+              className="lg:hidden h-7 w-7 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs shrink-0"
+              style={{ background: 'var(--brand-gradient)' }}
+              aria-label="Lolwapa home"
             >
               L
-            </div>
+            </Link>
             <Link
               to="/app"
               className="text-slate-500 hover:text-slate-900 transition-colors hidden lg:inline whitespace-nowrap"
@@ -371,7 +581,7 @@ export const DashboardShell: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setQaOpen(true)}
-                className="min-h-[34px] px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap cursor-pointer"
+                className="min-h-[34px] px-2.5 py-1 rounded-xl text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200 whitespace-nowrap cursor-pointer"
               >
                 {qa.emptyMode ? 'Empty QA' : 'Error QA'}
               </button>
@@ -383,18 +593,18 @@ export const DashboardShell: React.FC = () => {
                 setQuickOpen(true);
               }}
               aria-label="Quick search"
-              className="min-h-[44px] min-w-[44px] sm:min-h-[36px] sm:min-w-0 sm:px-3 inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 text-xs text-slate-500 transition-colors cursor-pointer"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-0 sm:px-3 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 text-xs text-slate-500 transition-colors cursor-pointer"
             >
               <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-slate-500" />
               <span className="hidden sm:inline">Quick jump...</span>
-              <kbd className="hidden md:inline font-mono text-[10px] text-slate-400 bg-white border border-slate-200 rounded px-1.5 py-0.5">
+              <kbd className="hidden md:inline font-mono text-[10px] text-slate-400 bg-white border border-slate-200 rounded-md px-1.5 py-0.5">
                 ⌘K
               </kbd>
             </button>
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-5 pb-24 lg:py-7 max-w-[1360px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-4 pb-24 lg:py-6 max-w-[1360px] w-full mx-auto">
           <Outlet />
         </main>
       </div>
@@ -445,12 +655,12 @@ export const DashboardShell: React.FC = () => {
         open={quickOpen}
         onClose={() => setQuickOpen(false)}
         title="Quick jump"
-        subtitle="Search properties, tenants, maintenance tickets, or public portals."
+        subtitle="Search properties, tenants, maintenance tickets, Super Admin, or public portals."
       >
         <div className="space-y-4">
           <Input
             autoFocus
-            placeholder="Type a property name, tenant, or ticket code (e.g. LWP-1042)..."
+            placeholder="Type a property name, tenant, ticket code, or 'super admin'..."
             value={quickQuery}
             onChange={(e) => setQuickQuery(e.target.value)}
             aria-label="Search workspace"
@@ -460,7 +670,7 @@ export const DashboardShell: React.FC = () => {
               No matches found for &ldquo;{quickQuery}&rdquo;. Try a property name or ticket code.
             </p>
           ) : (
-            <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+            <div className="divide-y divide-slate-100 border border-slate-200 rounded-2xl overflow-hidden">
               {quickResults.map((res) => (
                 <button
                   key={res.id}
@@ -487,22 +697,22 @@ export const DashboardShell: React.FC = () => {
       <Modal
         open={qaOpen}
         onClose={() => setQaOpen(false)}
-        title="Public Portals & QA Testing Controls"
-        subtitle="Launch tokenized public portals or toggle edge states to verify rollback and empty states."
+        title="Public Portals & QA Controls"
+        subtitle="Launch tokenized public portals, switch to Super Admin, or toggle edge states."
       >
-        <div className="space-y-6">
+        <div className="space-y-5">
           <div className="space-y-2.5">
-            <h3 className="text-sm font-semibold text-slate-900">Public Link Portals</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <h3 className="text-sm font-semibold text-slate-900">Portals & Platform Views</h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <Button
                 variant="secondary"
                 fullWidth
                 onClick={() => {
                   setQaOpen(false);
-                  navigate('/t/tok_thabo_1a');
+                  navigate(`/t/${primaryTenantToken}`);
                 }}
               >
-                Tenant Portal (/t/tok_thabo_1a)
+                Tenant Portal
                 <ExternalLink className="h-3.5 w-3.5" />
               </Button>
               <Button
@@ -510,11 +720,33 @@ export const DashboardShell: React.FC = () => {
                 fullWidth
                 onClick={() => {
                   setQaOpen(false);
-                  navigate('/v/vtok_kagiso_plumb');
+                  navigate(`/v/${primaryVendorToken}`);
                 }}
               >
-                Vendor Portal (/v/vtok_kagiso_plumb)
+                Vendor Portal
                 <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  setQaOpen(false);
+                  navigate('/super-admin');
+                }}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Super Admin Console
+              </Button>
+              <Button
+                variant="secondary"
+                fullWidth
+                onClick={() => {
+                  setQaOpen(false);
+                  navigate('/');
+                }}
+              >
+                <Globe className="h-3.5 w-3.5" />
+                Landing Page
               </Button>
             </div>
           </div>
@@ -534,14 +766,14 @@ export const DashboardShell: React.FC = () => {
           </div>
 
           <div className="pt-4 border-t border-slate-200 flex items-center justify-between gap-3">
-            <p className="text-xs text-slate-500">Restore seeded Gaborone portfolio data.</p>
+            <p className="text-xs text-slate-500">Restore all multi-tenant seeded workspaces.</p>
             <Button
               variant="secondary"
               size="sm"
               onClick={() => {
                 lolwapaApi.resetDemoData();
                 setTick((n) => n + 1);
-                pushToast({ variant: 'info', title: 'Workspace data reset to initial seed.' });
+                pushToast({ variant: 'info', title: 'Platform data reset to initial seed.' });
                 setQaOpen(false);
               }}
             >

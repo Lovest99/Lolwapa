@@ -1,12 +1,29 @@
 // src/pages/public/TenantPortalPage.tsx
+// Complete Mobile-First & PC Tenant Portal (/t/[token]):
+// - Gradient balance card with DiscHub multi-rail local payment checkout & real payment logos
+// - Compact quick-action bar (Log repair, Lease PDF, Emergency call, WhatsApp alerts)
+// - Zero-horizontal-scroll 5-tab suite: Rent | Receipts | Repairs | Lease | Notices
+// - Digital lease term progress, downloadable Lease & House Rules PDFs, Lease Renewal request
+// - Building announcements + Direct Property Manager messaging inbox
+// - Repair step-progress tracker, photo lightbox, and client-side <1MB photo compression
+
 import React, { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
+  Bell,
+  BookOpen,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  CreditCard,
   Download,
   FileText,
+  Mail,
+  MessageSquare,
+  Phone,
+  Send,
+  ShieldAlert,
   Upload,
   Wrench,
 } from 'lucide-react';
@@ -20,16 +37,21 @@ import {
   formatMonthLabel,
   formatShortDate,
   validators,
+  type DiscHubLocalRail,
   type PaynowInitiateResponse,
   type RentInvoice,
   type TicketCategory,
+  type TicketStatus,
   type TicketUrgency,
 } from '../../../packages/core/schemas/lolwapa';
 import {
   Button,
+  DiscHubAcceptedStrip,
+  DiscHubCheckoutModal,
   EmptyState,
   Input,
   Modal,
+  PaymentRailLogo,
   PaynowRedirectModal,
   PhotoUpload,
   RentStatusPill,
@@ -45,7 +67,28 @@ import {
 import { PublicLinkShell } from '../../shells/PublicLinkShell';
 import { useLolwapaQuery } from '../../hooks/useLolwapaData';
 
-type TenantTab = 'history' | 'receipts' | 'maintenance';
+type TenantTab = 'history' | 'receipts' | 'maintenance' | 'lease' | 'notices';
+
+const REPAIR_STEPS: { key: string; label: string }[] = [
+  { key: 'logged', label: 'Logged' },
+  { key: 'assigned', label: 'Assigned' },
+  { key: 'in_progress', label: 'On site' },
+  { key: 'resolved', label: 'Resolved' },
+];
+
+function getRepairStepIndex(status: TicketStatus): number {
+  if (status === 'resolved' || status === 'closed') return 3;
+  if (status === 'in_progress') return 2;
+  if (status === 'assigned') return 1;
+  return 0;
+}
+
+const NOTICE_CATEGORY_LABEL: Record<string, string> = {
+  water_power: 'Utilities',
+  security: 'Security',
+  community: 'Community',
+  billing: 'Billing',
+};
 
 export const TenantPortalPage: React.FC = () => {
   const { token = '' } = useParams();
@@ -59,17 +102,22 @@ export const TenantPortalPage: React.FC = () => {
 
   const [tab, setTab] = useState<TenantTab>('history');
 
-  const [initiatingPay, setInitiatingPay] = useState(false);
+  // DiscHub local payment checkout + authorization modal
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [paynowSession, setPaynowSession] = useState<PaynowInitiateResponse | null>(null);
 
+  // Proof of payment modal
   const [proofOpen, setProofOpen] = useState(false);
   const [proofSaving, setProofSaving] = useState(false);
   const [proofForm, setProofForm] = useState({ amount: '', reference: '' });
   const [proofPhotos, setProofPhotos] = useState<UploadedPhoto[]>([]);
   const [proofErrors, setProofErrors] = useState<Record<string, string | null>>({});
 
+  // Receipt modal + Photo lightbox
   const [viewingInvoice, setViewingInvoice] = useState<RentInvoice | null>(null);
+  const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
 
+  // Maintenance form
   const [issueOpen, setIssueOpen] = useState(false);
   const [submittingIssue, setSubmittingIssue] = useState(false);
   const [issueForm, setIssueForm] = useState({
@@ -81,18 +129,29 @@ export const TenantPortalPage: React.FC = () => {
   const [issueError, setIssueError] = useState<string | null>(null);
   const [expandedTicketId, setExpandedTicketId] = useState<string | null>(null);
 
+  // Lease renewal modal
+  const [renewalOpen, setRenewalOpen] = useState(false);
+  const [renewalTerm, setRenewalTerm] = useState('12');
+  const [renewing, setRenewing] = useState(false);
+
+  // Direct message composer
+  const [messageText, setMessageText] = useState('');
+  const [sendingMsg, setSendingMsg] = useState(false);
+
+  // WhatsApp reminder toggle
+  const [togglingAlerts, setTogglingAlerts] = useState(false);
+
   if (loading && !data) {
     return (
       <PublicLinkShell title="Tenant portal">
-        <div className="space-y-5">
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-6 space-y-4">
+        <div className="space-y-4">
+          <div className="surface-card p-5 space-y-4">
             <Skeleton className="h-4 w-40" />
             <Skeleton className="h-10 w-44" />
-            <Skeleton className="h-12 w-full rounded-lg" />
-            <Skeleton className="h-11 w-full rounded-lg" />
+            <Skeleton className="h-12 w-full rounded-xl" />
           </div>
-          <Skeleton className="h-11 w-full rounded-lg" />
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3">
+          <Skeleton className="h-12 w-full rounded-2xl" />
+          <div className="surface-card p-5 space-y-3">
             <Skeleton className="h-14 w-full" />
             <Skeleton className="h-14 w-full" />
           </div>
@@ -122,32 +181,52 @@ export const TenantPortalPage: React.FC = () => {
     tenant,
     property,
     unit,
+    lease,
+    managerContact,
     amountDueNow,
     nextDueDate,
     nextDueAmount,
     invoices,
     receipts,
     tickets,
+    notices,
+    messages,
   } = data;
   const currency = org.currency;
 
-  const handlePayNow = async () => {
-    const payAmount = amountDueNow > 0 ? amountDueNow : nextDueAmount;
-    setInitiatingPay(true);
+  // Lease progress math
+  const leaseStartMs = new Date(`${tenant.leaseStart}T00:00:00`).getTime();
+  const leaseEndMs = new Date(`${tenant.leaseEnd}T00:00:00`).getTime();
+  const nowMs = Date.now();
+  const leasePct =
+    leaseEndMs > leaseStartMs
+      ? Math.max(0, Math.min(100, Math.round(((nowMs - leaseStartMs) / (leaseEndMs - leaseStartMs)) * 100)))
+      : 50;
+  const daysRemaining = Math.max(0, Math.ceil((leaseEndMs - nowMs) / 86400000));
+
+  const handleInitiateDiscHubPayment = async (input: {
+    rail: DiscHubLocalRail;
+    amount: number;
+    payerAccount?: string;
+  }) => {
     try {
-      const session = await lolwapaApi.initiatePublicRentPayment(token, payAmount);
+      const session = await lolwapaApi.initiatePublicRentPayment(
+        token,
+        input.amount,
+        input.rail,
+        input.payerAccount
+      );
+      setCheckoutOpen(false);
       setPaynowSession(session);
     } catch (err) {
       pushToast({
         variant: 'error',
-        title: 'Could not start Paynow checkout',
+        title: 'Could not start DiscHub checkout',
         description:
           err instanceof Error
             ? err.message
             : 'Try again in a moment, or upload proof of bank transfer instead.',
       });
-    } finally {
-      setInitiatingPay(false);
     }
   };
 
@@ -189,7 +268,7 @@ export const TenantPortalPage: React.FC = () => {
       pushToast({
         variant: 'success',
         title: 'Proof of payment uploaded',
-        description: 'Your payment has been recorded and your receipt is now available.',
+        description: 'Your payment has been recorded and your official PDF receipt is ready.',
       });
       setProofOpen(false);
       setProofForm({ amount: '', reference: '' });
@@ -222,8 +301,8 @@ export const TenantPortalPage: React.FC = () => {
       });
       pushToast({
         variant: 'success',
-        title: `Issue ${created.code} logged`,
-        description: 'Your property manager has been notified.',
+        title: `Repair ${created.code} logged`,
+        description: 'Your property manager has been alerted immediately.',
       });
       setIssueOpen(false);
       setIssueForm({ category: 'plumbing', urgency: 'medium', description: '' });
@@ -241,36 +320,99 @@ export const TenantPortalPage: React.FC = () => {
     }
   };
 
+  const handleSendMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!messageText.trim()) return;
+    setSendingMsg(true);
+    try {
+      await lolwapaApi.sendTenantMessage(token, messageText);
+      setMessageText('');
+      pushToast({
+        variant: 'success',
+        title: 'Message sent to manager',
+        description: `${managerContact.name} will reply directly in this thread.`,
+      });
+    } catch (err) {
+      pushToast({
+        variant: 'error',
+        title: 'Could not send message',
+        description: err instanceof Error ? err.message : 'Try again.',
+      });
+    } finally {
+      setSendingMsg(false);
+    }
+  };
+
+  const handleRequestRenewal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRenewing(true);
+    try {
+      await lolwapaApi.requestLeaseRenewal(token, Number(renewalTerm));
+      pushToast({
+        variant: 'success',
+        title: `${renewalTerm}-month renewal requested`,
+        description: 'Sent to your property manager — you can track updates under Notices.',
+      });
+      setRenewalOpen(false);
+      setTab('notices');
+    } finally {
+      setRenewing(false);
+    }
+  };
+
+  const handleToggleWhatsapp = async () => {
+    setTogglingAlerts(true);
+    try {
+      const nextVal = !tenant.autoRemindWhatsapp;
+      await lolwapaApi.toggleTenantWhatsappReminders(token, nextVal);
+      pushToast({
+        variant: 'info',
+        title: nextVal ? 'WhatsApp rent reminders enabled' : 'WhatsApp reminders paused',
+        description: nextVal
+          ? `We will send DiscHub links to ${tenant.phone} 3 days before due date.`
+          : 'You can re-enable automated payment reminders anytime.',
+      });
+    } finally {
+      setTogglingAlerts(false);
+    }
+  };
+
   return (
     <PublicLinkShell
       org={org}
       title={`${property.name} · ${unit.label}`}
       subtitle={tenant.fullName}
     >
-      <div className="space-y-6">
-        {/* Tenant Balance Card */}
-        <section className="bg-white border border-slate-200/90 shadow-[0_1px_3px_rgba(15,23,42,0.04)] rounded-2xl overflow-hidden">
+      <div className="space-y-5">
+        {/* Hero Gradient Tenant Balance Card */}
+        <section className="rounded-3xl overflow-hidden bg-white border border-slate-200/90 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.12)]">
           <div
-            className="px-5 sm:px-6 py-4 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-1"
-            style={{ backgroundColor: 'var(--brand-color-soft)' }}
+            className="px-5 sm:px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            style={{ backgroundImage: 'var(--brand-gradient)', backgroundColor: 'var(--brand-color)' }}
           >
-            <p className="text-sm font-semibold text-slate-900">
-              {property.name} · {unit.label}
-            </p>
-            <p className="text-xs text-slate-600">Tenant: {tenant.fullName}</p>
+            <div className="min-w-0">
+              <p className="text-xs text-white/80 font-medium">{org.name} · Resident Portal</p>
+              <h1 className="font-display font-bold text-lg sm:text-xl leading-tight mt-0.5 truncate">
+                {property.name} · {unit.label}
+              </h1>
+            </div>
+            <div className="text-left sm:text-right text-xs text-white/90 shrink-0">
+              <p className="font-semibold">{tenant.fullName}</p>
+              <p className="font-mono text-white/75">{daysRemaining} days left on lease</p>
+            </div>
           </div>
 
-          <div className="p-5 sm:p-6 space-y-5">
+          <div className="p-5 sm:p-6 space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-medium text-slate-500">
                   {amountDueNow > 0 ? 'Amount due now' : 'Current balance'}
                 </p>
-                <p className="text-3xl sm:text-4xl font-bold font-mono tabular-nums text-slate-950 mt-1">
+                <p className="text-3xl sm:text-4xl font-bold font-mono tabular-nums text-slate-950 mt-0.5">
                   {formatCurrency(amountDueNow, currency)}
                 </p>
                 {amountDueNow === 0 && (
-                  <p className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 mt-1.5">
+                  <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 mt-1">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     You are all caught up on rent
                   </p>
@@ -279,18 +421,19 @@ export const TenantPortalPage: React.FC = () => {
 
               <div className="sm:text-right text-sm text-slate-600 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                 <p className="text-xs text-slate-500">Next scheduled rent</p>
-                <p className="font-mono tabular-nums font-semibold text-slate-900 mt-0.5">
+                <p className="font-mono tabular-nums font-bold text-slate-950 mt-0.5">
                   {formatCurrency(nextDueAmount, currency)}
                 </p>
                 <p className="text-xs text-slate-500 mt-0.5">Due {formatShortDate(nextDueDate)}</p>
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
-              <Button size="lg" fullWidth loading={initiatingPay} onClick={handlePayNow}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <Button size="lg" fullWidth onClick={() => setCheckoutOpen(true)}>
+                <CreditCard className="h-4 w-4" />
                 {amountDueNow > 0
-                  ? `Pay now · ${formatCurrency(amountDueNow, currency)}`
-                  : `Pay next month · ${formatCurrency(nextDueAmount, currency)}`}
+                  ? `Pay ${formatCurrency(amountDueNow, currency)} via DiscHub`
+                  : `Pay ahead · ${formatCurrency(nextDueAmount, currency)}`}
               </Button>
               <Button
                 variant="secondary"
@@ -307,66 +450,138 @@ export const TenantPortalPage: React.FC = () => {
                 }}
               >
                 <Upload className="h-4 w-4" />
-                Already paid? Upload proof
+                Already paid? Upload slip
               </Button>
+            </div>
+
+            <div className="pt-3 border-t border-slate-100">
+              <DiscHubAcceptedStrip rails={org.enabledPaymentRails} size="xs" />
             </div>
           </div>
         </section>
 
-        {/* Tabs: Rent history | Receipts | Maintenance */}
+        {/* Compact 4-Tile Resident Quick Utilities Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('maintenance');
+              setIssueOpen(true);
+            }}
+            className="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-h-[48px]"
+          >
+            <Wrench className="h-4 w-4 text-teal-700 shrink-0" />
+            <span className="text-xs font-semibold text-slate-900 truncate">Log repair</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              lolwapaApi.downloadLeaseAgreementPdf({
+                orgName: org.name,
+                tenantName: tenant.fullName,
+                propertyName: property.name,
+                propertyAddress: property.address,
+                unitLabel: unit.label,
+                startDate: tenant.leaseStart,
+                endDate: tenant.leaseEnd,
+                monthlyRent: tenant.monthlyRent,
+                depositAmount: lease?.depositAmount ?? tenant.monthlyRent,
+                currency,
+              });
+              pushToast({ variant: 'info', title: 'Downloaded Lease Summary PDF' });
+            }}
+            className="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-h-[48px]"
+          >
+            <FileText className="h-4 w-4 text-slate-600 shrink-0" />
+            <span className="text-xs font-semibold text-slate-900 truncate">Lease PDF</span>
+          </button>
+
+          <a
+            href={`tel:${managerContact.emergencyPhone}`}
+            className="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:border-slate-300 transition-colors min-h-[48px]"
+          >
+            <ShieldAlert className="h-4 w-4 text-red-600 shrink-0" />
+            <span className="text-xs font-semibold text-slate-900 truncate">24/7 Emergency</span>
+          </a>
+
+          <button
+            type="button"
+            disabled={togglingAlerts}
+            onClick={handleToggleWhatsapp}
+            className="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-h-[48px]"
+          >
+            <Bell
+              className={`h-4 w-4 shrink-0 ${
+                tenant.autoRemindWhatsapp ? 'text-emerald-600' : 'text-slate-400'
+              }`}
+            />
+            <span className="text-xs font-semibold text-slate-900 truncate">
+              {tenant.autoRemindWhatsapp ? 'Alerts: On' : 'Alerts: Off'}
+            </span>
+          </button>
+        </div>
+
+        {/* Zero-Horizontal-Scroll 5-Tab Resident Suite */}
         <Tabs<TenantTab>
           variant="underline"
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'history', label: 'Rent history', count: invoices.length },
+            { value: 'history', label: 'Rent', count: invoices.length },
             { value: 'receipts', label: 'Receipts', count: receipts.length },
-            { value: 'maintenance', label: 'Maintenance', count: tickets.length },
+            { value: 'maintenance', label: 'Repairs', count: tickets.length },
+            { value: 'lease', label: 'Lease' },
+            { value: 'notices', label: 'Notices', count: notices.length },
           ]}
         />
 
-        {/* Tab 1: Rent history */}
+        {/* TAB 1: Rent History */}
         {tab === 'history' && (
           <div className="space-y-3">
             {invoices.length === 0 ? (
               <EmptyState
                 title="No rent history yet"
-                description="Your monthly rent statements and payment statuses will appear here once billed."
+                description="Your monthly rent statements and DiscHub payment statuses will appear here once billed."
                 ctaLabel="Refresh"
                 onCta={reload}
               />
             ) : (
-              <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl divide-y divide-slate-100 overflow-hidden">
+              <div className="surface-card divide-y divide-slate-100 overflow-hidden">
                 {invoices.map((inv) => {
                   const hasReceipt = inv.status === 'paid' || inv.payments.length > 0;
+                  const latestMethod = inv.payments[0]?.method;
                   return (
                     <button
                       key={inv.id}
                       type="button"
                       disabled={!hasReceipt}
                       onClick={() => hasReceipt && setViewingInvoice(inv)}
-                      className={`w-full text-left px-4 sm:px-5 py-4 flex items-center justify-between gap-3 min-h-[68px] transition-colors ${
+                      className={`w-full text-left px-4 sm:px-5 py-3.5 flex items-center justify-between gap-3 min-h-[64px] transition-colors ${
                         hasReceipt ? 'hover:bg-slate-50 cursor-pointer' : 'cursor-default'
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="text-base font-semibold text-slate-950">
-                          {formatMonthLabel(inv.month)}
-                        </p>
-                        <p className="text-sm text-slate-500 mt-0.5 font-mono tabular-nums">
+                        <div className="flex items-center gap-2">
+                          <p className="text-sm sm:text-base font-semibold text-slate-950">
+                            {formatMonthLabel(inv.month)}
+                          </p>
+                          {latestMethod && <PaymentRailLogo rail={latestMethod} size="xs" />}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
                           Due {formatShortDate(inv.dueDate)} · Paid{' '}
                           {formatCurrency(inv.amountPaid, currency)}
                         </p>
                       </div>
                       <div className="text-right space-y-1 shrink-0">
-                        <p className="font-mono font-semibold tabular-nums text-slate-950">
+                        <p className="font-mono font-bold tabular-nums text-sm text-slate-950">
                           {formatCurrency(inv.amountDue, currency)}
                         </p>
                         <div className="flex items-center justify-end gap-2">
                           <RentStatusPill status={inv.status} />
                           {hasReceipt && (
                             <span
-                              className="text-xs font-medium underline"
+                              className="text-xs font-semibold underline"
                               style={{ color: 'var(--brand-color)' }}
                             >
                               Receipt
@@ -382,49 +597,51 @@ export const TenantPortalPage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 2: Receipts (pre-signed URLs, 15-min expiry) */}
+        {/* TAB 2: Official Pre-Signed Receipts */}
         {tab === 'receipts' && (
           <div className="space-y-3">
             {receipts.length === 0 ? (
               <EmptyState
                 icon={<FileText className="h-5 w-5" />}
                 title="No payment receipts yet"
-                description="Once you pay via Paynow or upload proof of transfer, official PDF receipts are issued here."
-                ctaLabel="Pay rent now"
-                onCta={handlePayNow}
+                description="Once you settle rent via DiscHub or upload proof of transfer, official PDF receipts are issued here."
+                ctaLabel="Pay rent via DiscHub"
+                onCta={() => setCheckoutOpen(true)}
               />
             ) : (
               <>
                 <p className="text-xs text-slate-500">
-                  Receipt download links are pre-signed and remain valid for 15 minutes for your
-                  privacy.
+                  Pre-signed receipt links remain active for 15 minutes for tenant privacy.
                 </p>
-                <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl divide-y divide-slate-100 overflow-hidden">
+                <div className="surface-card divide-y divide-slate-100 overflow-hidden">
                   {receipts.map((rec) => (
                     <div
                       key={rec.id}
-                      className="px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                      className="px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
                     >
-                      <div>
-                        <p className="text-base font-semibold text-slate-950 font-mono">
-                          {rec.receiptNumber}
-                        </p>
-                        <p className="text-sm text-slate-600 mt-0.5">
-                          {formatMonthLabel(rec.month)} ·{' '}
-                          <span className="font-mono tabular-nums font-medium text-slate-950">
-                            {formatCurrency(rec.amount, currency)}
-                          </span>
-                        </p>
-                        <p className="text-xs text-slate-500 mt-0.5">
-                          Paid {formatDateTime(rec.paidAt)} via{' '}
-                          {PAYMENT_METHOD_LABELS[rec.method]} · Ref {rec.reference}
-                        </p>
-                        <p className="text-[11px] font-mono text-slate-400 mt-1">
-                          Pre-signed link expires {formatDateTime(rec.expiresAt)}
-                        </p>
+                      <div className="flex items-start gap-3 min-w-0">
+                        <div className="pt-0.5">
+                          <PaymentRailLogo rail={rec.method} size="sm" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-slate-950 font-mono">
+                            {rec.receiptNumber}
+                          </p>
+                          <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
+                            {formatMonthLabel(rec.month)} ·{' '}
+                            <span className="font-mono tabular-nums font-semibold text-slate-950">
+                              {formatCurrency(rec.amount, currency)}
+                            </span>
+                          </p>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            {formatDateTime(rec.paidAt)} · {PAYMENT_METHOD_LABELS[rec.method]} ·{' '}
+                            <span className="font-mono">{rec.reference}</span>
+                          </p>
+                        </div>
                       </div>
                       <Button
                         variant="secondary"
+                        size="sm"
                         onClick={() => {
                           lolwapaApi.downloadReceiptPdf({
                             receiptNumber: rec.receiptNumber,
@@ -436,6 +653,8 @@ export const TenantPortalPage: React.FC = () => {
                             tenantName: tenant.fullName,
                             unitLabel: unit.label,
                             propertyName: property.name,
+                            currency,
+                            orgName: org.name,
                           });
                           pushToast({
                             variant: 'info',
@@ -443,8 +662,8 @@ export const TenantPortalPage: React.FC = () => {
                           });
                         }}
                       >
-                        <Download className="h-4 w-4" />
-                        Download PDF
+                        <Download className="h-3.5 w-3.5" />
+                        PDF
                       </Button>
                     </div>
                   ))}
@@ -454,26 +673,21 @@ export const TenantPortalPage: React.FC = () => {
           </div>
         )}
 
-        {/* Tab 3: Maintenance */}
+        {/* TAB 3: Maintenance & Repair Progress */}
         {tab === 'maintenance' && (
           <div className="space-y-4">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold text-slate-950">Maintenance requests</h2>
-              <Button onClick={() => setIssueOpen((v) => !v)}>
-                <Wrench className="h-4 w-4" />
+              <h2 className="text-base sm:text-lg font-bold text-slate-950">Repair requests</h2>
+              <Button size="sm" onClick={() => setIssueOpen((v) => !v)}>
+                <Wrench className="h-3.5 w-3.5" />
                 {issueOpen ? 'Hide form' : 'Log an issue'}
               </Button>
             </div>
 
             {issueOpen && (
-              <form
-                onSubmit={handleSubmitIssue}
-                className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-5 space-y-4"
-              >
-                <h3 className="text-base font-semibold text-slate-950">
-                  Report a maintenance issue
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <form onSubmit={handleSubmitIssue} className="surface-card p-5 space-y-4">
+                <h3 className="text-sm font-bold text-slate-950">Report a maintenance issue</h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <Select
                     label="Category"
                     value={issueForm.category}
@@ -500,8 +714,8 @@ export const TenantPortalPage: React.FC = () => {
                 <Textarea
                   label="What needs attention?"
                   required
-                  rows={4}
-                  placeholder="Describe the issue clearly and mention the best times for access..."
+                  rows={3}
+                  placeholder="Describe the issue clearly and mention best times for technician access..."
                   value={issueForm.description}
                   onChange={(e) => setIssueForm({ ...issueForm, description: e.target.value })}
                   onBlur={(e) =>
@@ -516,12 +730,12 @@ export const TenantPortalPage: React.FC = () => {
                   photos={issuePhotos}
                   onChange={setIssuePhotos}
                 />
-                <div className="flex flex-col sm:flex-row justify-end gap-2.5 pt-2">
-                  <Button variant="secondary" onClick={() => setIssueOpen(false)}>
+                <div className="flex flex-col sm:flex-row justify-end gap-2 pt-1">
+                  <Button variant="secondary" size="sm" onClick={() => setIssueOpen(false)}>
                     Cancel
                   </Button>
-                  <Button type="submit" loading={submittingIssue}>
-                    Submit issue
+                  <Button type="submit" size="sm" loading={submittingIssue}>
+                    Submit repair request
                   </Button>
                 </div>
               </form>
@@ -539,48 +753,80 @@ export const TenantPortalPage: React.FC = () => {
               <div className="space-y-3">
                 {tickets.map((t) => {
                   const expanded = expandedTicketId === t.id;
+                  const stepIdx = getRepairStepIndex(t.status);
                   return (
-                    <div
-                      key={t.id}
-                      className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl overflow-hidden"
-                    >
+                    <div key={t.id} className="surface-card overflow-hidden">
                       <button
                         type="button"
                         onClick={() => setExpandedTicketId(expanded ? null : t.id)}
-                        className="w-full text-left px-4 sm:px-5 py-4 flex items-start justify-between gap-3 cursor-pointer"
+                        className="w-full text-left px-4 sm:px-5 py-3.5 space-y-3 cursor-pointer"
                       >
-                        <div className="min-w-0 space-y-1">
-                          <p className="text-xs text-slate-500 font-mono">
-                            {t.code} · {CATEGORY_LABELS[t.category]} · {formatShortDate(t.createdAt)}
-                          </p>
-                          <p className="text-base font-semibold text-slate-950">{t.title}</p>
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 space-y-0.5">
+                            <p className="text-xs text-slate-500 font-mono">
+                              {t.code} · {CATEGORY_LABELS[t.category]} · {formatShortDate(t.createdAt)}
+                            </p>
+                            <p className="text-sm sm:text-base font-semibold text-slate-950">
+                              {t.title}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <TicketStatusPill status={t.status} />
+                            {expanded ? (
+                              <ChevronUp className="h-4 w-4 text-slate-400" />
+                            ) : (
+                              <ChevronDown className="h-4 w-4 text-slate-400" />
+                            )}
+                          </div>
                         </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <TicketStatusPill status={t.status} />
-                          {expanded ? (
-                            <ChevronUp className="h-5 w-5 text-slate-400" />
-                          ) : (
-                            <ChevronDown className="h-5 w-5 text-slate-400" />
-                          )}
+
+                        {/* 4-step visual repair progress tracker */}
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {REPAIR_STEPS.map((st, idx) => {
+                            const done = idx <= stepIdx;
+                            return (
+                              <div key={st.key} className="space-y-1">
+                                <div
+                                  className="h-1.5 rounded-full transition-colors"
+                                  style={{
+                                    backgroundColor: done ? 'var(--brand-color)' : '#E2E8F0',
+                                  }}
+                                />
+                                <p
+                                  className={`text-[10px] font-medium ${
+                                    done ? 'text-slate-800' : 'text-slate-400'
+                                  }`}
+                                >
+                                  {st.label}
+                                </p>
+                              </div>
+                            );
+                          })}
                         </div>
                       </button>
 
                       {expanded && (
-                        <div className="px-4 sm:px-5 pb-4 pt-1 border-t border-slate-100 space-y-4">
-                          <div className="flex items-center gap-2 pt-2">
+                        <div className="px-4 sm:px-5 pb-4 pt-2 border-t border-slate-100 space-y-3.5">
+                          <div className="flex items-center gap-2">
                             <UrgencyChip urgency={t.urgency} />
                           </div>
                           <p className="text-sm text-slate-700 leading-relaxed">{t.description}</p>
                           {t.photos.length > 0 && (
                             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                               {t.photos.map((src, i) => (
-                                <img
+                                <button
                                   key={`${src}-${i}`}
-                                  src={src}
-                                  alt={`Issue attachment ${i + 1}`}
-                                  referrerPolicy="no-referrer"
-                                  className="aspect-[4/3] w-full object-cover rounded-xl border border-slate-200"
-                                />
+                                  type="button"
+                                  onClick={() => setLightboxPhoto(src)}
+                                  className="aspect-[4/3] w-full overflow-hidden rounded-xl border border-slate-200 cursor-pointer"
+                                >
+                                  <img
+                                    src={src}
+                                    alt={`Issue attachment ${i + 1}`}
+                                    referrerPolicy="no-referrer"
+                                    className="w-full h-full object-cover"
+                                  />
+                                </button>
                               ))}
                             </div>
                           )}
@@ -593,7 +839,7 @@ export const TenantPortalPage: React.FC = () => {
                                   className="text-xs bg-slate-50 border border-slate-200/70 rounded-xl p-3"
                                 >
                                   <div className="flex items-center justify-between gap-2 text-slate-500">
-                                    <span className="font-medium text-slate-900">
+                                    <span className="font-semibold text-slate-900">
                                       {ev.actorName}
                                     </span>
                                     <span className="font-mono tabular-nums">
@@ -614,9 +860,256 @@ export const TenantPortalPage: React.FC = () => {
             )}
           </div>
         )}
+
+        {/* TAB 4: Lease, Documents & Contacts */}
+        {tab === 'lease' && (
+          <div className="space-y-4">
+            <div className="surface-card p-5 space-y-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-slate-950">Active residential lease</h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {property.name} · {unit.label} ({unit.bedrooms} bedrooms)
+                  </p>
+                </div>
+                <Button size="sm" variant="secondary" onClick={() => setRenewalOpen(true)}>
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  Request renewal
+                </Button>
+              </div>
+
+              <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3 rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 text-xs">
+                <div>
+                  <dt className="text-slate-400">Lease start</dt>
+                  <dd className="font-mono font-semibold text-slate-950 mt-0.5">
+                    {formatShortDate(tenant.leaseStart)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Lease end</dt>
+                  <dd className="font-mono font-semibold text-slate-950 mt-0.5">
+                    {formatShortDate(tenant.leaseEnd)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Monthly rent</dt>
+                  <dd className="font-mono font-semibold text-slate-950 tabular-nums mt-0.5">
+                    {formatCurrency(tenant.monthlyRent, currency)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Deposit held</dt>
+                  <dd className="font-mono font-semibold text-emerald-700 tabular-nums mt-0.5">
+                    {formatCurrency(lease?.depositAmount ?? tenant.monthlyRent, currency)}
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-xs text-slate-500">
+                  <span>Term progress</span>
+                  <span className="font-mono tabular-nums text-slate-700 font-medium">
+                    {daysRemaining} days remaining ({leasePct}%)
+                  </span>
+                </div>
+                <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                  <div
+                    className="h-full rounded-full"
+                    style={{
+                      width: `${leasePct}%`,
+                      backgroundImage: 'var(--brand-gradient)',
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Downloadable Tenant Documents */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={() => {
+                    lolwapaApi.downloadLeaseAgreementPdf({
+                      orgName: org.name,
+                      tenantName: tenant.fullName,
+                      propertyName: property.name,
+                      propertyAddress: property.address,
+                      unitLabel: unit.label,
+                      startDate: tenant.leaseStart,
+                      endDate: tenant.leaseEnd,
+                      monthlyRent: tenant.monthlyRent,
+                      depositAmount: lease?.depositAmount ?? tenant.monthlyRent,
+                      currency,
+                    });
+                    pushToast({ variant: 'info', title: 'Downloaded Lease Agreement PDF' });
+                  }}
+                >
+                  <Download className="h-4 w-4" />
+                  Lease Agreement PDF
+                </Button>
+                <Button
+                  variant="secondary"
+                  fullWidth
+                  onClick={() => {
+                    lolwapaApi.downloadHouseRulesPdf({
+                      orgName: org.name,
+                      propertyName: property.name,
+                    });
+                    pushToast({ variant: 'info', title: 'Downloaded House Rules PDF' });
+                  }}
+                >
+                  <BookOpen className="h-4 w-4" />
+                  House Rules & Handbook PDF
+                </Button>
+              </div>
+            </div>
+
+            {/* Property Manager & 24/7 Emergency Contacts */}
+            <div className="surface-card p-5 space-y-3.5">
+              <div>
+                <h3 className="text-sm font-bold text-slate-950">Property contacts & support</h3>
+                <p className="text-xs text-slate-500 mt-0.5">{property.address}</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <a
+                  href={`tel:${managerContact.phone}`}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 p-3 flex items-center gap-2.5 transition-colors"
+                >
+                  <Phone className="h-4 w-4 text-teal-700 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-950 truncate">
+                      {managerContact.name}
+                    </p>
+                    <p className="text-[11px] font-mono text-slate-500">{managerContact.phone}</p>
+                  </div>
+                </a>
+                <a
+                  href={`mailto:${managerContact.email}`}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 p-3 flex items-center gap-2.5 transition-colors"
+                >
+                  <Mail className="h-4 w-4 text-slate-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-950">Email office</p>
+                    <p className="text-[11px] text-slate-500 truncate">{managerContact.email}</p>
+                  </div>
+                </a>
+                <a
+                  href={`tel:${managerContact.emergencyPhone}`}
+                  className="rounded-xl border border-red-200 bg-red-50/60 hover:bg-red-50 p-3 flex items-center gap-2.5 transition-colors"
+                >
+                  <ShieldAlert className="h-4 w-4 text-red-600 shrink-0" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-red-900">24/7 Emergency</p>
+                    <p className="text-[11px] font-mono text-red-700">
+                      {managerContact.emergencyPhone}
+                    </p>
+                  </div>
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 5: Building Notices & Direct Messaging */}
+        {tab === 'notices' && (
+          <div className="space-y-4">
+            <div className="space-y-2.5">
+              <h2 className="text-base font-bold text-slate-950">Building notices</h2>
+              {notices.length === 0 ? (
+                <div className="surface-card p-6 text-center text-sm text-slate-500">
+                  No building announcements posted for {property.name} right now.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {notices.map((n) => (
+                    <article key={n.id} className="surface-card p-4 space-y-1.5">
+                      <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+                        <span className="font-semibold text-teal-700">
+                          {NOTICE_CATEGORY_LABEL[n.category] ?? 'Notice'}
+                        </span>
+                        <span className="font-mono tabular-nums">
+                          {formatShortDate(n.publishedAt)}
+                        </span>
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-950">{n.title}</h3>
+                      <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">{n.body}</p>
+                      <p className="text-[11px] text-slate-400 pt-1">Posted by {n.authorName}</p>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Direct Message Property Manager */}
+            <div className="surface-card p-4 sm:p-5 space-y-4">
+              <div className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-teal-700" />
+                <h3 className="text-sm font-bold text-slate-950">
+                  Message {managerContact.name}
+                </h3>
+              </div>
+
+              <div className="space-y-2.5 max-h-64 overflow-y-auto">
+                {messages.length === 0 ? (
+                  <p className="text-xs text-slate-500">
+                    Questions about rent, guest parking, or repairs? Send a direct note below.
+                  </p>
+                ) : (
+                  messages.map((m) => {
+                    const isTenant = m.senderRole === 'tenant';
+                    return (
+                      <div
+                        key={m.id}
+                        className={`rounded-2xl p-3 text-xs sm:text-sm max-w-[90%] ${
+                          isTenant
+                            ? 'ml-auto bg-teal-700 text-white'
+                            : 'bg-slate-100 text-slate-800'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-3 text-[11px] opacity-80 mb-1">
+                          <span className="font-semibold">{m.senderName}</span>
+                          <span className="font-mono">{formatDateTime(m.createdAt)}</span>
+                        </div>
+                        <p className="leading-relaxed">{m.body}</p>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+                <div className="flex-1">
+                  <Input
+                    aria-label="Write a message to property manager"
+                    placeholder="Type a message to your property manager..."
+                    value={messageText}
+                    onChange={(e) => setMessageText(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" loading={sendingMsg} disabled={!messageText.trim()}>
+                  <Send className="h-4 w-4" />
+                  <span className="hidden sm:inline">Send</span>
+                </Button>
+              </form>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* Paynow Redirect Modal */}
+      {/* DiscHub Local Payment Method Checkout Modal */}
+      <DiscHubCheckoutModal
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        defaultAmount={amountDueNow > 0 ? amountDueNow : nextDueAmount}
+        currency={currency}
+        tenantPhone={tenant.phone}
+        enabledRails={org.enabledPaymentRails}
+        orgName={org.name}
+        merchantId={org.dischubMerchantId}
+        onSubmitPayment={handleInitiateDiscHubPayment}
+      />
+
+      {/* DiscHub Authorization Redirect Modal */}
       <PaynowRedirectModal
         open={Boolean(paynowSession)}
         onClose={() => setPaynowSession(null)}
@@ -625,12 +1118,47 @@ export const TenantPortalPage: React.FC = () => {
         onCompleteRedirect={handleCompletePaynowRedirect}
       />
 
+      {/* Lease Renewal Request Modal */}
+      <Modal
+        open={renewalOpen}
+        onClose={() => setRenewalOpen(false)}
+        title="Request lease renewal"
+        subtitle={`${property.name} · ${unit.label} (ends ${formatShortDate(tenant.leaseEnd)})`}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setRenewalOpen(false)}>
+              Cancel
+            </Button>
+            <Button type="submit" form="lease-renewal-form" loading={renewing}>
+              Send renewal request
+            </Button>
+          </>
+        }
+      >
+        <form id="lease-renewal-form" onSubmit={handleRequestRenewal} className="space-y-4">
+          <Select
+            label="Preferred renewal duration"
+            value={renewalTerm}
+            onChange={(e) => setRenewalTerm(e.target.value)}
+            options={[
+              { value: '6', label: '6 months extension' },
+              { value: '12', label: '12 months standard lease' },
+              { value: '24', label: '24 months locked rate' },
+            ]}
+          />
+          <p className="text-xs text-slate-600 leading-relaxed">
+            Your property manager ({managerContact.name}) will review your request and share the
+            updated agreement directly in your portal.
+          </p>
+        </form>
+      </Modal>
+
       {/* Upload Proof of Payment Modal */}
       <Modal
         open={proofOpen}
         onClose={() => setProofOpen(false)}
         title="Upload proof of payment"
-        subtitle="Paid by bank transfer or mobile money? Attach your slip so we can reconcile your account."
+        subtitle="Paid directly via bank EFT or mobile wallet? Attach your slip to reconcile immediately."
         footer={
           <>
             <Button variant="secondary" onClick={() => setProofOpen(false)}>
@@ -654,9 +1182,9 @@ export const TenantPortalPage: React.FC = () => {
             error={proofErrors.amount}
           />
           <Input
-            label="Bank or transfer reference"
+            label="Bank or mobile wallet reference"
             required
-            placeholder="e.g. FNB-441098"
+            placeholder="e.g. FNB-441098 or OM-99210"
             value={proofForm.reference}
             onChange={(e) => setProofForm({ ...proofForm, reference: e.target.value })}
             onBlur={(e) => validateProofField('reference', e.target.value)}
@@ -664,7 +1192,7 @@ export const TenantPortalPage: React.FC = () => {
           />
           <PhotoUpload
             label="Payment slip photo"
-            hint="Upload a screenshot or clear photo of your receipt (compressed under 1 MB)."
+            hint="Upload a screenshot or photo of your receipt (compressed under 1 MB)."
             maxPhotos={1}
             photos={proofPhotos}
             onChange={(p) => {
@@ -692,11 +1220,11 @@ export const TenantPortalPage: React.FC = () => {
             {viewingInvoice.payments.map((p) => (
               <div
                 key={p.id}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3"
+                className="rounded-2xl border border-slate-200 bg-slate-50 p-4 space-y-3"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-700">
-                    <CheckCircle2 className="h-4 w-4" />
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-emerald-700">
+                    <PaymentRailLogo rail={p.method} size="xs" />
                     {p.receiptNumber}
                   </span>
                   <span className="font-mono font-bold tabular-nums text-slate-950">
@@ -706,15 +1234,15 @@ export const TenantPortalPage: React.FC = () => {
                 <dl className="grid grid-cols-2 gap-2 text-xs text-slate-600">
                   <div>
                     <dt className="text-slate-400">Date paid</dt>
-                    <dd className="text-slate-800 mt-0.5">{formatDateTime(p.paidAt)}</dd>
+                    <dd className="text-slate-900 mt-0.5">{formatDateTime(p.paidAt)}</dd>
                   </div>
                   <div>
                     <dt className="text-slate-400">Method</dt>
-                    <dd className="text-slate-800 mt-0.5">{PAYMENT_METHOD_LABELS[p.method]}</dd>
+                    <dd className="text-slate-900 mt-0.5">{PAYMENT_METHOD_LABELS[p.method]}</dd>
                   </div>
                   <div className="col-span-2">
-                    <dt className="text-slate-400">Reference</dt>
-                    <dd className="font-mono text-slate-800 mt-0.5">{p.reference}</dd>
+                    <dt className="text-slate-400">DiscHub Reference</dt>
+                    <dd className="font-mono text-slate-900 mt-0.5">{p.reference}</dd>
                   </div>
                 </dl>
                 <Button
@@ -731,6 +1259,8 @@ export const TenantPortalPage: React.FC = () => {
                       tenantName: tenant.fullName,
                       unitLabel: unit.label,
                       propertyName: property.name,
+                      currency,
+                      orgName: org.name,
                     });
                   }}
                 >
@@ -740,6 +1270,23 @@ export const TenantPortalPage: React.FC = () => {
               </div>
             ))}
           </div>
+        )}
+      </Modal>
+
+      {/* Photo Lightbox */}
+      <Modal
+        open={Boolean(lightboxPhoto)}
+        onClose={() => setLightboxPhoto(null)}
+        title="Repair attachment"
+        size="lg"
+      >
+        {lightboxPhoto && (
+          <img
+            src={lightboxPhoto}
+            alt="Maintenance attachment preview"
+            referrerPolicy="no-referrer"
+            className="w-full rounded-xl border border-slate-200 max-h-[70vh] object-contain"
+          />
         )}
       </Modal>
     </PublicLinkShell>

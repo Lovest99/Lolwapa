@@ -4,25 +4,30 @@ import { useSearchParams } from 'react-router-dom';
 import { Bell, CreditCard, Download, FilePlus2, Receipt } from 'lucide-react';
 import { getCurrentMonthKey, lolwapaApi } from '../../../packages/core/api-client/lolwapa';
 import {
+  ALL_DISCHUB_RAILS,
+  DISCHUB_RAIL_META,
   PAYMENT_METHOD_LABELS,
   formatCurrency,
   formatMonthLabel,
   formatShortDate,
   getDaysOverdue,
   validators,
+  type DiscHubLocalRail,
   type PaymentMethod,
   type RentInvoice,
   type RentInvoiceStatus,
 } from '../../../packages/core/schemas/lolwapa';
 import {
   Button,
+  DiscHubAcceptedStrip,
+  DiscHubLogo,
   Drawer,
   EmptyState,
   Input,
   Modal,
+  PaymentRailLogo,
   PhotoUpload,
   RentStatusPill,
-  Select,
   Skeleton,
   Tabs,
   Textarea,
@@ -30,6 +35,9 @@ import {
   type UploadedPhoto,
 } from '../../../packages/ui';
 import { useLolwapaQuery, useOptimisticMutation } from '../../hooks/useLolwapaData';
+
+const isDiscHubRail = (method: PaymentMethod): method is DiscHubLocalRail =>
+  (ALL_DISCHUB_RAILS as readonly string[]).includes(method);
 
 type RentTab = 'all' | 'due' | 'partial' | 'overdue' | 'paid';
 
@@ -48,12 +56,13 @@ export const RentPage: React.FC = () => {
     [month]
   );
 
-  const currency = lolwapaApi.getSnapshot().settings.org.currency;
+  const org = lolwapaApi.getSnapshot().settings.org;
+  const currency = org.currency;
 
   const [payingInvoice, setPayingInvoice] = useState<RentInvoice | null>(null);
   const [payForm, setPayForm] = useState({
     amount: '',
-    method: 'bank_transfer' as PaymentMethod,
+    method: (org.enabledPaymentRails[0] ?? 'orange_money') as PaymentMethod,
     reference: '',
   });
   const [payProof, setPayProof] = useState<UploadedPhoto[]>([]);
@@ -126,7 +135,7 @@ export const RentPage: React.FC = () => {
     setPayingInvoice(inv);
     setPayForm({
       amount: String(Math.max(0, inv.amountDue - inv.amountPaid)),
-      method: 'bank_transfer',
+      method: (org.enabledPaymentRails[0] ?? 'orange_money') as PaymentMethod,
       reference: '',
     });
     setPayProof([]);
@@ -358,10 +367,10 @@ export const RentPage: React.FC = () => {
       </div>
 
       {/* Ageing Totals Header */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-4 space-y-2">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="surface-tint-brand border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-4 space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">Collected</p>
+            <p className="text-xs font-medium text-slate-600">Collected</p>
             <span className="text-xs font-mono font-semibold tabular-nums text-emerald-700">
               {ageingTotals.pct}%
             </span>
@@ -369,12 +378,12 @@ export const RentPage: React.FC = () => {
           <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-emerald-700">
             {formatCurrency(ageingTotals.totalCollected, currency)}
           </p>
-          <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+          <div className="h-1.5 w-full rounded-full bg-slate-200/70 overflow-hidden">
             <div
-              className="h-full rounded-full"
+              className="h-full rounded-full transition-[width] duration-300"
               style={{
                 width: `${ageingTotals.pct}%`,
-                backgroundColor: 'var(--brand-color)',
+                background: 'var(--brand-gradient)',
               }}
             />
           </div>
@@ -397,6 +406,18 @@ export const RentPage: React.FC = () => {
             {formatCurrency(ageingTotals.b31, currency)}
           </p>
         </div>
+      </div>
+
+      {/* Compact DiscHub Active Rails Strip */}
+      <div className="bg-white border border-slate-200/80 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex items-center gap-2 text-xs text-slate-600">
+          <DiscHubLogo compact />
+          <span className="hidden sm:inline text-slate-400">·</span>
+          <span className="hidden sm:inline font-mono text-[11px] text-slate-500">
+            {org.dischubMerchantId}
+          </span>
+        </div>
+        <DiscHubAcceptedStrip rails={org.enabledPaymentRails} size="xs" />
       </div>
 
       {/* Status Tabs */}
@@ -461,9 +482,14 @@ export const RentPage: React.FC = () => {
                     </div>
                     <div className="text-right">
                       <p className="text-xs text-slate-500">Amount paid</p>
-                      <p className="font-mono font-medium tabular-nums text-emerald-700 mt-0.5">
-                        {formatCurrency(inv.amountPaid, currency)}
-                      </p>
+                      <div className="inline-flex items-center justify-end gap-1.5 mt-0.5">
+                        {inv.payments[0] && isDiscHubRail(inv.payments[0].method) && (
+                          <PaymentRailLogo rail={inv.payments[0].method} size="xs" />
+                        )}
+                        <p className="font-mono font-medium tabular-nums text-emerald-700">
+                          {formatCurrency(inv.amountPaid, currency)}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
@@ -554,7 +580,12 @@ export const RentPage: React.FC = () => {
                           {formatCurrency(inv.amountDue, currency)}
                         </td>
                         <td className="px-4 py-3.5 text-right font-mono tabular-nums text-slate-700 whitespace-nowrap">
-                          {formatCurrency(inv.amountPaid, currency)}
+                          <div className="inline-flex items-center justify-end gap-1.5">
+                            {inv.payments[0] && isDiscHubRail(inv.payments[0].method) && (
+                              <PaymentRailLogo rail={inv.payments[0].method} size="xs" />
+                            )}
+                            <span>{formatCurrency(inv.amountPaid, currency)}</span>
+                          </div>
                         </td>
                         <td className="px-4 py-3.5">
                           <RentStatusPill status={inv.status} />
@@ -655,19 +686,62 @@ export const RentPage: React.FC = () => {
             onBlur={(e) => validatePayField('amount', e.target.value)}
             error={payErrors.amount}
           />
-          <Select
-            label="Payment method"
-            value={payForm.method}
-            onChange={(e) => setPayForm({ ...payForm, method: e.target.value as PaymentMethod })}
-            options={Object.entries(PAYMENT_METHOD_LABELS).map(([value, label]) => ({
-              value,
-              label,
-            }))}
-          />
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block text-sm font-medium text-slate-800">
+                DiscHub / local payment method
+              </label>
+              <DiscHubLogo compact />
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {ALL_DISCHUB_RAILS.map((rail) => {
+                const selected = payForm.method === rail;
+                return (
+                  <button
+                    key={rail}
+                    type="button"
+                    onClick={() => setPayForm({ ...payForm, method: rail })}
+                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                      selected
+                        ? 'border-teal-600 bg-teal-50/60 ring-1 ring-teal-600/20'
+                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <PaymentRailLogo rail={rail} size="xs" />
+                    <span className="min-w-0">
+                      <span className="block text-xs font-semibold text-slate-900 truncate">
+                        {DISCHUB_RAIL_META[rail].shortName}
+                      </span>
+                      <span className="block text-[10px] text-slate-500 truncate">
+                        {DISCHUB_RAIL_META[rail].subtitle}
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+              {(['bank_transfer', 'cash'] as PaymentMethod[]).map((fallback) => {
+                const selected = payForm.method === fallback;
+                return (
+                  <button
+                    key={fallback}
+                    type="button"
+                    onClick={() => setPayForm({ ...payForm, method: fallback })}
+                    className={`flex items-center justify-center px-2.5 py-2.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer ${
+                      selected
+                        ? 'border-slate-900 bg-slate-900 text-white'
+                        : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {PAYMENT_METHOD_LABELS[fallback]}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <Input
             label="Transaction reference"
             required
-            placeholder="e.g. FNB-883920 or Paynow ref"
+            placeholder="e.g. DHB-883920 or Orange Money ref"
             value={payForm.reference}
             onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })}
             onBlur={(e) => validatePayField('reference', e.target.value)}

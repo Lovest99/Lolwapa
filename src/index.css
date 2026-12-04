@@ -8,20 +8,27 @@
 
 :root {
   --brand-color: #0F766E;
-  --brand-color-soft: color-mix(in srgb, var(--brand-color) 8%, white);
-  --brand-color-border: color-mix(in srgb, var(--brand-color) 24%, transparent);
+  --brand-color-deep: color-mix(in srgb, var(--brand-color) 76%, #020617);
+  --brand-color-bright: color-mix(in srgb, var(--brand-color) 82%, #14B8A6);
+  --brand-color-soft: color-mix(in srgb, var(--brand-color) 9%, white);
+  --brand-color-border: color-mix(in srgb, var(--brand-color) 22%, transparent);
+  --brand-gradient: linear-gradient(135deg, var(--brand-color-bright) 0%, var(--brand-color) 52%, var(--brand-color-deep) 100%);
+  --brand-surface-gradient: linear-gradient(135deg, color-mix(in srgb, var(--brand-color) 10%, white) 0%, #FFFFFF 65%, color-mix(in srgb, var(--brand-color) 4%, #F8FAFC) 100%);
+  --dark-hero-gradient: linear-gradient(135deg, #061A1B 0%, #0A2729 48%, #0F172A 100%);
 }
 
 html {
   font-family: var(--font-sans);
   font-size: 16px;
+  scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background-color: #F6F7F9;
+  background-color: #F4F6F9;
   color: #0F172A;
   overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
 }
 
 h1, h2, h3, h4, .font-display {
@@ -39,18 +46,34 @@ h1, h2, h3, h4, .font-display {
   outline-offset: 2px;
 }
 
-/* Hide scrollbars cleanly on horizontal tab strips */
+/* Surface helpers for cohesive single-elevation depth & subtle gradients */
+.surface-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 12px -6px rgba(15, 23, 42, 0.04);
+}
+
+.surface-gradient-brand {
+  background: var(--brand-gradient);
+}
+
+.surface-tint-brand {
+  background: var(--brand-surface-gradient);
+}
+
+/* Safe area bottom padding helper for mobile bottom nav */
+.pb-safe {
+  padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+}
+
+/* Hide scrollbars cleanly where used on wide data tables */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
-}
-
-/* Safe area bottom padding helper for mobile bottom nav */
-.pb-safe {
-  padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
 }
 
 /* Layout-matched skeleton shimmer */
@@ -82,7 +105,7 @@ h1, h2, h3, h4, .font-display {
 @keyframes modal-pop-in {
   from {
     opacity: 0;
-    transform: translateY(12px) scale(0.985);
+    transform: translateY(10px) scale(0.985);
   }
   to {
     opacity: 1;
@@ -93,7 +116,7 @@ h1, h2, h3, h4, .font-display {
 @keyframes drawer-slide-right {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(22px);
   }
   to {
     opacity: 1;
@@ -104,7 +127,7 @@ h1, h2, h3, h4, .font-display {
 @keyframes sheet-slide-up {
   from {
     opacity: 0;
-    transform: translateY(28px);
+    transform: translateY(24px);
   }
   to {
     opacity: 1;
@@ -113,7 +136,7 @@ h1, h2, h3, h4, .font-display {
 }
 
 .animate-overlay-in {
-  animation: overlay-fade-in 160ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: overlay-fade-in 150ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 .animate-modal-in {
@@ -121,12 +144,12 @@ h1, h2, h3, h4, .font-display {
 }
 
 .animate-drawer-in {
-  animation: sheet-slide-up 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: sheet-slide-up 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @media (min-width: 640px) {
   .animate-drawer-in {
-    animation: drawer-slide-right 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    animation: drawer-slide-right 190ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
   }
 }
 

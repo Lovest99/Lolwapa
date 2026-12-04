@@ -1,10 +1,11 @@
 // packages/ui/PaynowRedirect.tsx
-// Shared PaynowRedirect + PaynowStatusPoller components for /t/[token] and /t/[token]/paid?ref=...
-// Never uses spinners: uses smooth progress bar and layout-matched skeleton lines.
+// DiscHub Local Payment Gateway Redirect & 60s Status Poller for /t/[token] and /t/[token]/paid?ref=...
+// Never uses spinners: uses smooth gradient progress bar and layout-matched skeleton lines.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, ExternalLink, ShieldCheck, XCircle } from 'lucide-react';
 import {
+  DISCHUB_RAIL_META,
   formatCurrency,
   formatDateTime,
   type CurrencyCode,
@@ -12,6 +13,7 @@ import {
   type PaynowStatusResponse,
 } from '../core/schemas/lolwapa';
 import { Button } from './Button';
+import { DiscHubLogo, PaymentRailLogo } from './DiscHubPayment';
 import { Modal } from './Overlay';
 
 export interface PaynowRedirectModalProps {
@@ -29,42 +31,58 @@ export const PaynowRedirectModal: React.FC<PaynowRedirectModalProps> = ({
   onCompleteRedirect,
 }) => {
   if (!session) return null;
+  const railMeta = DISCHUB_RAIL_META[session.paymentRail] ?? DISCHUB_RAIL_META.paynow;
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Continue to Paynow"
-      subtitle={`Reference ${session.reference}`}
+      title={`Authorize ${railMeta.name}`}
+      subtitle={`DiscHub Reference ${session.reference}`}
       size="md"
     >
-      <div className="space-y-5">
-        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-2">
+      <div className="space-y-4">
+        <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-teal-50/40 p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70">
+            <DiscHubLogo compact />
+            <div className="flex items-center gap-2">
+              <PaymentRailLogo rail={session.paymentRail} size="sm" />
+              <span className="text-xs font-semibold text-slate-900">{railMeta.name}</span>
+            </div>
+          </div>
+
           <div className="flex items-center justify-between text-sm">
-            <span className="text-slate-600">Amount to pay</span>
-            <span className="font-mono font-semibold text-base text-slate-900 tabular-nums">
+            <span className="text-slate-600">Amount to authorize</span>
+            <span className="font-mono font-bold text-lg text-slate-950 tabular-nums">
               {formatCurrency(session.amount, session.currency)}
             </span>
           </div>
+
+          {session.payerAccount && (
+            <div className="flex items-center justify-between text-xs text-slate-500">
+              <span>Wallet prompt sent to</span>
+              <span className="font-mono font-medium text-slate-800">{session.payerAccount}</span>
+            </div>
+          )}
+
           <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Gateway</span>
-            <span className="font-medium text-slate-700">Paynow Secure Checkout</span>
-          </div>
-          <div className="flex items-center justify-between text-xs text-slate-500">
-            <span>Redirect URL</span>
-            <span className="font-mono truncate max-w-[220px]">{session.redirectUrl}</span>
+            <span>DiscHub checkout URL</span>
+            <span className="font-mono truncate max-w-[200px] text-slate-700">
+              {session.redirectUrl}
+            </span>
           </div>
         </div>
 
         <div className="flex items-start gap-2.5 text-xs text-slate-600">
           <ShieldCheck className="h-4 w-4 text-emerald-700 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            After authorizing payment via EcoCash, Visa, Mastercard, or instant EFT on Paynow, you
-            will be returned automatically to confirm your receipt.
+            {session.payerAccount
+              ? `Approve the ${railMeta.name} PIN prompt on ${session.payerAccount}. DiscHub will return you automatically to confirm your official receipt.`
+              : `Complete authorization via DiscHub ${railMeta.name}. You will be returned automatically to confirm and download your PDF receipt.`}
           </p>
         </div>
 
-        <div className="space-y-2.5 pt-2">
+        <div className="space-y-2 pt-1">
           <Button
             fullWidth
             size="lg"
@@ -124,7 +142,7 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
         if (prev + 1 >= MAX_POLL_SECONDS) {
           settledRef.current = true;
           setPollError(
-            'Payment confirmation timed out after 60 seconds. Check your bank or mobile money statement, or upload proof of payment in your portal.'
+            'Payment confirmation timed out after 60 seconds. Check your mobile money or bank SMS, or upload proof of payment in your portal.'
           );
           return MAX_POLL_SECONDS;
         }
@@ -144,7 +162,7 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
         setPollError(
           err instanceof Error
             ? err.message
-            : 'Unable to reach payment verification endpoint. Refresh this page to check again.'
+            : 'Unable to reach DiscHub payment verification endpoint. Refresh this page to check again.'
         );
       }
     };
@@ -161,54 +179,62 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
   const progressPct = Math.min(100, Math.round((elapsed / MAX_POLL_SECONDS) * 100));
 
   if (result?.status === 'paid') {
+    const rail = result.paymentRail ?? 'orange_money';
+    const railMeta = DISCHUB_RAIL_META[rail] ?? DISCHUB_RAIL_META.paynow;
+
     return (
-      <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-        <div className="flex items-start gap-3">
-          <div className="h-11 w-11 rounded-full bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-            <CheckCircle2 className="h-6 w-6" />
+      <div className="bg-white border border-slate-200/90 shadow-sm rounded-2xl overflow-hidden">
+        <div className="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+              <CheckCircle2 className="h-5 w-5 text-white" />
+            </div>
+            <div>
+              <h1 className="text-lg font-bold leading-tight">Payment confirmed</h1>
+              <p className="text-xs text-emerald-100 mt-0.5">
+                Settled via DiscHub · {railMeta.name}
+              </p>
+            </div>
           </div>
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">Payment confirmed</h1>
-            <p className="text-sm text-slate-600 mt-0.5">
-              Your rent payment has been recorded and your receipt is ready.
-            </p>
-          </div>
+          <PaymentRailLogo rail={rail} size="sm" />
         </div>
 
-        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg bg-slate-50 border border-slate-200/80 p-4 text-sm">
-          <div>
-            <dt className="text-xs text-slate-500">Amount paid</dt>
-            <dd className="font-mono font-semibold text-slate-900 tabular-nums mt-0.5">
-              {formatCurrency(result.amount, currency)}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-slate-500">Receipt number</dt>
-            <dd className="font-mono font-medium text-slate-900 mt-0.5">
-              {result.receiptNumber ?? 'Issued'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-slate-500">Paynow reference</dt>
-            <dd className="font-mono text-slate-800 mt-0.5">{result.reference}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-slate-500">Confirmed at</dt>
-            <dd className="text-slate-800 mt-0.5">
-              {result.paidAt ? formatDateTime(result.paidAt) : 'Just now'}
-            </dd>
-          </div>
-        </dl>
+        <div className="p-6 space-y-5">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-sm">
+            <div>
+              <dt className="text-xs text-slate-500">Amount paid</dt>
+              <dd className="font-mono font-bold text-slate-950 tabular-nums mt-0.5">
+                {formatCurrency(result.amount, currency)}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500">Receipt number</dt>
+              <dd className="font-mono font-semibold text-slate-950 mt-0.5">
+                {result.receiptNumber ?? 'Issued'}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500">DiscHub reference</dt>
+              <dd className="font-mono text-slate-800 mt-0.5">{result.reference}</dd>
+            </div>
+            <div>
+              <dt className="text-xs text-slate-500">Confirmed at</dt>
+              <dd className="text-slate-800 mt-0.5">
+                {result.paidAt ? formatDateTime(result.paidAt) : 'Just now'}
+              </dd>
+            </div>
+          </dl>
 
-        <div className="flex flex-col sm:flex-row gap-2.5">
-          {onDownloadReceipt && (
-            <Button variant="secondary" fullWidth onClick={() => onDownloadReceipt(result)}>
-              Download receipt PDF
+          <div className="flex flex-col sm:flex-row gap-2.5">
+            {onDownloadReceipt && (
+              <Button variant="secondary" fullWidth onClick={() => onDownloadReceipt(result)}>
+                Download receipt PDF
+              </Button>
+            )}
+            <Button fullWidth onClick={onReturnToPortal}>
+              Back to tenant portal
             </Button>
-          )}
-          <Button fullWidth onClick={onReturnToPortal}>
-            Back to tenant portal
-          </Button>
+          </div>
         </div>
       </div>
     );
@@ -216,22 +242,22 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
 
   if (result?.status === 'failed' || result?.status === 'cancelled' || pollError) {
     return (
-      <div className="bg-white border border-red-200 rounded-xl p-6 space-y-5">
+      <div className="bg-white border border-red-200 shadow-sm rounded-2xl p-6 space-y-5">
         <div className="flex items-start gap-3">
-          <div className="h-11 w-11 rounded-full bg-red-50 text-red-700 flex items-center justify-center shrink-0">
+          <div className="h-11 w-11 rounded-xl bg-red-50 text-red-700 flex items-center justify-center shrink-0">
             <XCircle className="h-6 w-6" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-900">Payment was not completed</h1>
+            <h1 className="text-xl font-bold text-slate-950">Payment was not completed</h1>
             <p className="text-sm text-slate-600 mt-1 leading-relaxed">
               {result?.failureReason ?? pollError}
             </p>
           </div>
         </div>
-        <p className="text-xs font-mono text-slate-500">Reference: {reference}</p>
+        <p className="text-xs font-mono text-slate-500">DiscHub Reference: {reference}</p>
         <div className="flex flex-col sm:flex-row gap-2.5">
           <Button fullWidth onClick={onRetryPayment}>
-            Try paying again
+            Try another local method
           </Button>
           <Button variant="secondary" fullWidth onClick={onReturnToPortal}>
             Return to portal
@@ -242,33 +268,37 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
   }
 
   return (
-    <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-5">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Confirming your Paynow payment</h1>
-        <p className="text-sm text-slate-600 mt-1">
-          Checking payment status for reference <span className="font-mono text-slate-800">{reference}</span>. Keep this tab open — this usually takes a few seconds.
-        </p>
+    <div className="bg-white border border-slate-200/90 shadow-sm rounded-2xl p-6 space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-slate-950">Confirming DiscHub payment</h1>
+          <p className="text-sm text-slate-600 mt-1">
+            Verifying settlement for <span className="font-mono text-slate-900">{reference}</span>.
+            Keep this tab open — confirmation typically completes in a few seconds.
+          </p>
+        </div>
+        <DiscHubLogo compact />
       </div>
 
-      {/* Smooth progress bar (no spinner) */}
+      {/* Smooth gradient progress bar (no spinner) */}
       <div className="space-y-2">
-        <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+        <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
           <div
             className="h-full rounded-full transition-all duration-500"
             style={{
-              width: `${Math.max(12, progressPct)}%`,
-              backgroundColor: 'var(--brand-color)',
+              width: `${Math.max(15, progressPct)}%`,
+              backgroundImage: 'var(--brand-gradient)',
             }}
           />
         </div>
         <div className="flex items-center justify-between text-xs font-mono tabular-nums text-slate-500">
-          <span>Polling Paynow...</span>
+          <span>Polling DiscHub Gateway...</span>
           <span>{MAX_POLL_SECONDS - elapsed}s remaining</span>
         </div>
       </div>
 
       {/* Layout-matched skeleton preview of receipt details */}
-      <div className="grid grid-cols-2 gap-3 rounded-lg bg-slate-50 border border-slate-200/80 p-4">
+      <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 border border-slate-200/80 p-4">
         <div className="space-y-1.5">
           <div className="h-3 w-20 rounded skeleton-pulse" />
           <div className="h-5 w-28 rounded skeleton-pulse" />

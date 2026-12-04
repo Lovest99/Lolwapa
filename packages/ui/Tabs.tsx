@@ -1,4 +1,7 @@
 // packages/ui/Tabs.tsx
+// Zero-horizontal-scroll TabView for both Mobile (375px) and Desktop (1440px).
+// Automatically adapts grid columns so every tab button is immediately visible and tappable without swiping.
+
 import React from 'react';
 
 export interface TabOption<T extends string> {
@@ -14,20 +17,32 @@ export interface TabsProps<T extends string> {
   variant?: 'segmented' | 'underline';
 }
 
+function getMobileGridClass(count: number): string {
+  if (count <= 2) return 'grid-cols-2';
+  if (count === 3) return 'grid-cols-3';
+  if (count === 4) return 'grid-cols-2';
+  return 'grid-cols-3';
+}
+
 export function Tabs<T extends string>({
   options,
   value,
   onChange,
   variant = 'segmented',
 }: TabsProps<T>) {
+  const mobileGrid = getMobileGridClass(options.length);
+
   if (variant === 'underline') {
     return (
       <div
         role="tablist"
-        className="flex items-center gap-1 border-b border-slate-200 overflow-x-auto no-scrollbar -mx-1 px-1"
+        className={`grid ${mobileGrid} gap-1.5 p-1.5 bg-slate-200/60 rounded-2xl sm:flex sm:flex-wrap sm:items-center sm:gap-1 sm:p-0 sm:bg-transparent sm:rounded-none sm:border-b sm:border-slate-200`}
       >
-        {options.map((opt) => {
+        {options.map((opt, idx) => {
           const active = opt.value === value;
+          // If 5 tabs in a 3-col mobile grid, let the first tab span cleanly or keep balanced compact layout
+          const spanClass =
+            options.length === 5 && idx === 0 ? 'col-span-2 sm:col-span-1' : '';
           return (
             <button
               key={opt.value}
@@ -35,17 +50,26 @@ export function Tabs<T extends string>({
               role="tab"
               aria-selected={active}
               onClick={() => onChange(opt.value)}
-              className={`min-h-[44px] px-3.5 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              style={
                 active
-                  ? 'text-slate-950 border-[var(--brand-color)]'
-                  : 'text-slate-500 border-transparent hover:text-slate-900'
+                  ? {
+                      borderBottomColor: 'var(--brand-color)',
+                    }
+                  : undefined
+              }
+              className={`${spanClass} min-h-[42px] sm:min-h-[42px] px-2.5 sm:px-3.5 py-2 rounded-xl sm:rounded-none sm:rounded-t-xl text-xs sm:text-sm font-medium transition-all duration-150 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
+                active
+                  ? 'bg-white text-slate-950 font-semibold shadow-[0_1px_3px_rgba(15,23,42,0.08)] sm:bg-transparent sm:shadow-none sm:border-b-2'
+                  : 'text-slate-600 hover:text-slate-950 sm:border-b-2 sm:border-transparent'
               }`}
             >
-              {opt.label}
+              <span className="truncate">{opt.label}</span>
               {typeof opt.count === 'number' && (
                 <span
-                  className={`ml-1.5 text-xs font-mono tabular-nums ${
-                    active ? 'text-slate-700' : 'text-slate-400'
+                  className={`text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded-md ${
+                    active
+                      ? 'bg-slate-100 text-slate-800 sm:bg-slate-200/70'
+                      : 'text-slate-400'
                   }`}
                 >
                   {opt.count}
@@ -61,10 +85,12 @@ export function Tabs<T extends string>({
   return (
     <div
       role="tablist"
-      className="inline-flex items-center gap-1 p-1 bg-slate-200/65 rounded-xl overflow-x-auto no-scrollbar max-w-full"
+      className={`grid ${mobileGrid} sm:inline-flex sm:flex-wrap items-center gap-1 p-1 bg-slate-200/65 rounded-2xl w-full sm:w-auto`}
     >
-      {options.map((opt) => {
+      {options.map((opt, idx) => {
         const active = opt.value === value;
+        const spanClass =
+          options.length === 5 && idx === 0 ? 'col-span-2 sm:col-span-1' : '';
         return (
           <button
             key={opt.value}
@@ -72,17 +98,17 @@ export function Tabs<T extends string>({
             role="tab"
             aria-selected={active}
             onClick={() => onChange(opt.value)}
-            className={`min-h-[40px] sm:min-h-[34px] px-3.5 py-1.5 rounded-lg text-sm sm:text-xs font-medium transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`${spanClass} min-h-[40px] sm:min-h-[34px] px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-medium transition-all duration-150 flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer ${
               active
-                ? 'bg-white text-slate-950 shadow-[0_1px_2px_rgba(15,23,42,0.08)]'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-slate-950 font-semibold shadow-[0_1px_3px_rgba(15,23,42,0.1)]'
+                : 'text-slate-600 hover:text-slate-950'
             }`}
           >
-            {opt.label}
+            <span className="truncate">{opt.label}</span>
             {typeof opt.count === 'number' && (
               <span
-                className={`ml-1.5 font-mono tabular-nums ${
-                  active ? 'text-slate-600' : 'text-slate-400'
+                className={`font-mono tabular-nums text-[11px] ${
+                  active ? 'text-slate-700' : 'text-slate-400'
                 }`}
               >
                 {opt.count}

@@ -1,5 +1,6 @@
 // packages/core/schemas/lolwapa.ts
-// Canonical domain schemas, status maps, formatters, and inline validation helpers for Lolwapa.
+// Canonical domain schemas, multi-tenant Super Admin types, DiscHub local payment rails,
+// status maps, formatters, and inline validation helpers for Lolwapa.
 
 export type CurrencyCode = 'BWP' | 'USD' | 'ZAR' | 'ZWG';
 
@@ -27,19 +28,75 @@ export type TicketCategory =
   | 'appliances'
   | 'general';
 
-export type PaymentMethod = 'paynow' | 'bank_transfer' | 'mobile_money' | 'cash' | 'card';
+export type DiscHubLocalRail =
+  | 'orange_money'
+  | 'myzaka'
+  | 'smega'
+  | 'paynow'
+  | 'ecocash'
+  | 'fnb_pay2cell'
+  | 'visa_mastercard';
+
+export type PaymentMethod =
+  | DiscHubLocalRail
+  | 'bank_transfer'
+  | 'mobile_money'
+  | 'cash'
+  | 'card';
 
 export type TeamRole = 'owner' | 'manager' | 'accountant' | 'maintenance_coordinator';
 
 export type TenantStatus = 'active' | 'notice' | 'past';
 
+export type SubscriptionPlan = 'starter' | 'growth' | 'enterprise';
+
+export type OrgStatus = 'active' | 'trial' | 'suspended';
+
 export interface Organization {
   id: string;
   name: string;
+  slug: string;
+  customDomain?: string;
   timezone: string;
   currency: CurrencyCode;
   brandColor: string;
   logoUrl?: string;
+  plan: SubscriptionPlan;
+  status: OrgStatus;
+  unitQuota: number;
+  adminEmail: string;
+  dischubMerchantId: string;
+  enabledPaymentRails: DiscHubLocalRail[];
+  createdAt: string;
+}
+
+export interface TenantOrganizationSummary extends Organization {
+  propertiesCount: number;
+  unitsUsed: number;
+  activeTenantsCount: number;
+  monthlyGmv: number;
+  openTicketsCount: number;
+}
+
+export interface PlatformAuditEvent {
+  id: string;
+  timestamp: string;
+  actor: string;
+  action: string;
+  targetOrgName: string;
+  category: 'provisioning' | 'billing' | 'gateway' | 'security';
+}
+
+export interface SuperAdminOverview {
+  activeOrgId: string;
+  totalOrgs: number;
+  activeOrgs: number;
+  totalUnits: number;
+  totalProperties: number;
+  monthlyPlatformGmv: number;
+  platformFeeRate: number;
+  organizations: TenantOrganizationSummary[];
+  auditLog: PlatformAuditEvent[];
 }
 
 export interface Property {
@@ -86,6 +143,7 @@ export interface Tenant {
   monthlyRent: number;
   status: TenantStatus;
   portalToken: string;
+  autoRemindWhatsapp?: boolean;
 }
 
 export interface Payment {
@@ -98,6 +156,7 @@ export interface Payment {
   paidAt: string;
   proofUrl?: string;
   receiptNumber: string;
+  gateway?: 'dischub' | 'manual';
 }
 
 export interface RentInvoice {
@@ -120,7 +179,14 @@ export interface TicketEvent {
   ticketId: string;
   actorName: string;
   actorRole: 'manager' | 'tenant' | 'vendor' | 'system';
-  type: 'created' | 'status_changed' | 'vendor_assigned' | 'note' | 'vendor_accepted' | 'vendor_declined' | 'cost_logged';
+  type:
+    | 'created'
+    | 'status_changed'
+    | 'vendor_assigned'
+    | 'note'
+    | 'vendor_accepted'
+    | 'vendor_declined'
+    | 'cost_logged';
   message: string;
   createdAt: string;
 }
@@ -194,6 +260,25 @@ export interface TeamMember {
   invitedAt: string;
 }
 
+export interface PropertyNotice {
+  id: string;
+  propertyId: string;
+  title: string;
+  body: string;
+  category: 'water_power' | 'security' | 'community' | 'billing';
+  publishedAt: string;
+  authorName: string;
+}
+
+export interface TenantMessage {
+  id: string;
+  tenantId: string;
+  senderName: string;
+  senderRole: 'tenant' | 'manager';
+  body: string;
+  createdAt: string;
+}
+
 export interface OrgSettings {
   org: Organization;
   reminders: ReminderRule[];
@@ -247,6 +332,13 @@ export interface TenantPortalPayload {
   tenant: Tenant;
   property: Property;
   unit: Unit;
+  lease?: Lease;
+  managerContact: {
+    name: string;
+    email: string;
+    phone: string;
+    emergencyPhone: string;
+  };
   amountDueNow: number;
   nextDueDate: string;
   nextDueAmount: number;
@@ -263,6 +355,8 @@ export interface TenantPortalPayload {
     expiresAt: string;
   }[];
   tickets: Ticket[];
+  notices: PropertyNotice[];
+  messages: TenantMessage[];
 }
 
 export interface VendorPortalPayload {
@@ -284,6 +378,9 @@ export interface PaynowInitiateResponse {
   amount: number;
   currency: CurrencyCode;
   expiresAt: string;
+  gateway: 'dischub';
+  paymentRail: DiscHubLocalRail;
+  payerAccount?: string;
 }
 
 export interface PaynowStatusResponse {
@@ -293,10 +390,15 @@ export interface PaynowStatusResponse {
   paidAt?: string;
   receiptNumber?: string;
   failureReason?: string;
+  gateway?: 'dischub';
+  paymentRail?: DiscHubLocalRail;
 }
 
 // Explicit color maps required by specification
-export const RENT_STATUS_COLOR_MAP: Record<RentInvoiceStatus, 'gray' | 'amber' | 'red' | 'green' | 'slate'> = {
+export const RENT_STATUS_COLOR_MAP: Record<
+  RentInvoiceStatus,
+  'gray' | 'amber' | 'red' | 'green' | 'slate'
+> = {
   due: 'gray',
   partial: 'amber',
   overdue: 'red',
@@ -367,12 +469,111 @@ export const UNIT_STATUS_LABELS: Record<UnitStatus, string> = {
   maintenance: 'Maintenance',
 };
 
+export const ALL_DISCHUB_RAILS: DiscHubLocalRail[] = [
+  'orange_money',
+  'myzaka',
+  'smega',
+  'paynow',
+  'ecocash',
+  'fnb_pay2cell',
+  'visa_mastercard',
+];
+
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  paynow: 'Paynow',
+  orange_money: 'Orange Money',
+  myzaka: 'MyZaka (Mascom)',
+  smega: 'Smega (BTC)',
+  paynow: 'Paynow Instant',
+  ecocash: 'EcoCash',
+  fnb_pay2cell: 'FNB Pay2Cell / EFT',
+  visa_mastercard: 'Visa / Mastercard',
   bank_transfer: 'Bank transfer',
   mobile_money: 'Mobile money',
   cash: 'Cash',
   card: 'Card',
+};
+
+export const DISCHUB_RAIL_META: Record<
+  DiscHubLocalRail,
+  {
+    name: string;
+    shortName: string;
+    subtitle: string;
+    settlement: string;
+    requiresPhone: boolean;
+    phonePlaceholder: string;
+    accentHex: string;
+  }
+> = {
+  orange_money: {
+    name: 'Orange Money',
+    shortName: 'Orange Money',
+    subtitle: 'Instant USSD push · Botswana',
+    settlement: 'Instant',
+    requiresPhone: true,
+    phonePlaceholder: '+267 72 000 000',
+    accentHex: '#FF7900',
+  },
+  myzaka: {
+    name: 'MyZaka',
+    shortName: 'MyZaka',
+    subtitle: 'Mascom mobile wallet push',
+    settlement: 'Instant',
+    requiresPhone: true,
+    phonePlaceholder: '+267 71 000 000',
+    accentHex: '#00338D',
+  },
+  smega: {
+    name: 'Smega',
+    shortName: 'Smega',
+    subtitle: 'BTC mobile money wallet',
+    settlement: 'Instant',
+    requiresPhone: true,
+    phonePlaceholder: '+267 73 000 000',
+    accentHex: '#009A44',
+  },
+  paynow: {
+    name: 'Paynow',
+    shortName: 'Paynow',
+    subtitle: 'Local wallet & ZimSwitch rail',
+    settlement: 'Instant',
+    requiresPhone: false,
+    phonePlaceholder: '',
+    accentHex: '#00529B',
+  },
+  ecocash: {
+    name: 'EcoCash',
+    shortName: 'EcoCash',
+    subtitle: 'Mobile money prompt · USD/ZWG',
+    settlement: 'Instant',
+    requiresPhone: true,
+    phonePlaceholder: '+263 77 000 0000',
+    accentHex: '#0057A8',
+  },
+  fnb_pay2cell: {
+    name: 'FNB Pay2Cell / EFT',
+    shortName: 'FNB EFT',
+    subtitle: 'Direct instant bank rail',
+    settlement: 'Same day',
+    requiresPhone: false,
+    phonePlaceholder: '',
+    accentHex: '#009999',
+  },
+  visa_mastercard: {
+    name: 'Visa / Mastercard',
+    shortName: 'Card',
+    subtitle: '3D Secure debit & credit',
+    settlement: 'Instant',
+    requiresPhone: false,
+    phonePlaceholder: '',
+    accentHex: '#1A1F71',
+  },
+};
+
+export const PLAN_LABELS: Record<SubscriptionPlan, string> = {
+  starter: 'Starter',
+  growth: 'Growth',
+  enterprise: 'Enterprise',
 };
 
 export function formatCurrency(amount: number, currency: CurrencyCode = 'BWP'): string {
@@ -415,7 +616,10 @@ export function formatMonthLabel(ym: string): string {
   return new Date(y, m - 1, 1).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
 }
 
-export function getSlaInfo(slaDueAt: string, status: TicketStatus): {
+export function getSlaInfo(
+  slaDueAt: string,
+  status: TicketStatus
+): {
   breached: boolean;
   label: string;
   hoursRemaining: number;
@@ -430,12 +634,20 @@ export function getSlaInfo(slaDueAt: string, status: TicketStatus): {
   if (diffMs < 0) {
     const overH = Math.max(1, Math.abs(hours));
     if (overH >= 24) {
-      return { breached: true, label: `Breached ${Math.floor(overH / 24)}d ${overH % 24}h ago`, hoursRemaining: hours };
+      return {
+        breached: true,
+        label: `Breached ${Math.floor(overH / 24)}d ${overH % 24}h ago`,
+        hoursRemaining: hours,
+      };
     }
     return { breached: true, label: `Breached ${overH}h ago`, hoursRemaining: hours };
   }
   if (hours >= 24) {
-    return { breached: false, label: `${Math.floor(hours / 24)}d ${hours % 24}h left`, hoursRemaining: hours };
+    return {
+      breached: false,
+      label: `${Math.floor(hours / 24)}d ${hours % 24}h left`,
+      hoursRemaining: hours,
+    };
   }
   return { breached: false, label: `${Math.max(1, hours)}h left`, hoursRemaining: hours };
 }
@@ -463,10 +675,12 @@ export const validators = {
     return null;
   },
   phone(value: string): string | null {
-    if (!value || !value.trim()) return 'Enter a phone number including country code (e.g. +267 71 234 567).';
+    if (!value || !value.trim()) {
+      return 'Enter a phone number including country code (e.g. +267 71 234 567).';
+    }
     const digits = value.replace(/\D/g, '');
     if (digits.length < 7) {
-      return 'Enter at least 7 digits so rent links and SMS reminders can be delivered.';
+      return 'Enter at least 7 digits so rent links and mobile money prompts can be delivered.';
     }
     return null;
   },
@@ -480,6 +694,13 @@ export const validators = {
   hexColor(value: string): string | null {
     if (!/^#[0-9A-Fa-f]{6}$/.test(value.trim())) {
       return 'Enter a 6-digit hex color code such as #0F766E.';
+    }
+    return null;
+  },
+  slug(value: string): string | null {
+    if (!value || !value.trim()) return 'Enter a workspace subdomain slug (e.g. okavango-living).';
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.trim())) {
+      return 'Use lowercase letters, numbers, and hyphens only (e.g. kalahari-estates).';
     }
     return null;
   },

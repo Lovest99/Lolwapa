@@ -16,6 +16,8 @@ import { SettingsPage } from './pages/app/SettingsPage';
 import { TenantPortalPage } from './pages/public/TenantPortalPage';
 import { TenantPaidReturnPage } from './pages/public/TenantPaidReturnPage';
 import { VendorPortalPage } from './pages/public/VendorPortalPage';
+import { LandingPage } from './pages/LandingPage';
+import { SuperAdminPage } from './pages/SuperAdminPage';
 
 export default function App() {
   useEffect(() => {
@@ -31,7 +33,11 @@ export default function App() {
     <ToastProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Navigate to="/app" replace />} />
+          {/* Award-winning Marketing Landing Page */}
+          <Route path="/" element={<LandingPage />} />
+
+          {/* Multi-Tenant Super Admin Console */}
+          <Route path="/super-admin" element={<SuperAdminPage />} />
 
           {/* Authenticated Dashboard Shell (/app/*) */}
           <Route path="/app" element={<DashboardShell />}>
@@ -51,7 +57,7 @@ export default function App() {
           <Route path="/t/:token/paid" element={<TenantPaidReturnPage />} />
           <Route path="/v/:token" element={<VendorPortalPage />} />
 
-          <Route path="*" element={<Navigate to="/app" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>
     </ToastProvider>

@@ -1,28 +1,40 @@
 // packages/core/api-client/lolwapa.ts
-// Typed API client for Lolwapa Dashboard, Tenant Portal, and Vendor Portal.
-// Includes a deterministic local state adapter with realistic latency, optimistic rollback
-// support, Paynow payment polling, and real CSV / PDF blob generation.
+// Multi-tenant typed API client for Lolwapa:
+// - Super Admin platform console (multi-org provisioning, isolation, quotas, DiscHub rail routing, audit logs)
+// - Organization Dashboard (/app/*) scoped to active workspace
+// - DiscHub Local Payment Gateway (Orange Money, MyZaka, Smega, Paynow, EcoCash, FNB Pay2Cell/EFT, Visa/Mastercard)
+// - Tenant Portal (/t/[token]) & Vendor Portal (/v/[token]) resolving across all tenant organizations
 
 import {
+  ALL_DISCHUB_RAILS,
   type AgeingBucket,
   type CsvImportRow,
+  type CurrencyCode,
   type DashboardSummary,
+  type DiscHubLocalRail,
   type Lease,
-  type Organization,
   type OrgSettings,
+  type OrgStatus,
+  type Organization,
   type OwnerStatement,
   type Payment,
   type PaymentMethod,
   type PaynowInitiateResponse,
   type PaynowStatusResponse,
+  type PlatformAuditEvent,
   type Property,
+  type PropertyNotice,
   type ReminderRule,
   type RentInvoice,
   type RentInvoiceStatus,
   type SlaConfig,
+  type SubscriptionPlan,
+  type SuperAdminOverview,
   type TeamMember,
   type TeamRole,
   type Tenant,
+  type TenantMessage,
+  type TenantOrganizationSummary,
   type TenantPortalPayload,
   type Ticket,
   type TicketCategory,
@@ -49,6 +61,15 @@ export interface LolwapaState {
   tickets: Ticket[];
   vendors: Vendor[];
   statements: OwnerStatement[];
+  notices: PropertyNotice[];
+  messages: TenantMessage[];
+}
+
+export interface MultiTenantPlatformState {
+  activeOrgId: string;
+  platformFeeRate: number;
+  workspaces: Record<string, LolwapaState>;
+  auditLog: PlatformAuditEvent[];
 }
 
 export interface QaConfig {
@@ -56,10 +77,12 @@ export interface QaConfig {
   emptyMode: boolean;
 }
 
-const STORAGE_KEY = 'lolwapa_store_v1';
+const STORAGE_KEY = 'lolwapa_multitenant_store_v2';
 
 const IMG_KGALE = '/src/assets/images/property_kgale_view_1796222383408.jpg';
 const IMG_PHAKALANE = '/src/assets/images/property_phakalane_gardens_1796222384966.jpg';
+const IMG_ESTATE = '/src/assets/images/bento_estate_aerial_1796354917360.jpg';
+const IMG_LIFESTYLE = '/src/assets/images/bento_tenant_lifestyle_1796354915836.jpg';
 const IMG_PLUMBING = '/src/assets/images/ticket_plumbing_leak_1796222385043.jpg';
 const IMG_ELECTRICAL = '/src/assets/images/ticket_electrical_panel_1796222386009.jpg';
 const IMG_CEILING = '/src/assets/images/ticket_ceiling_stain_1796222385781.jpg';
@@ -72,8 +95,7 @@ export function getCurrentMonthKey(): string {
 }
 
 function daysAgoIso(days: number): string {
-  const d = new Date(Date.now() - days * 86400000);
-  return d.toISOString();
+  return new Date(Date.now() - days * 86400000).toISOString();
 }
 
 function daysAgoDate(days: number): string {
@@ -90,60 +112,87 @@ function getOffsetMonthKey(offsetMonths: number): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
 }
 
-function createInitialSeed(): LolwapaState {
+function defaultReminders(): ReminderRule[] {
+  return [
+    {
+      id: 'rem_1',
+      timing: 'before_due',
+      daysOffset: 3,
+      channel: 'whatsapp',
+      enabled: true,
+      template:
+        'Hi {{tenant_name}}, your rent of {{amount}} for {{unit}} is due on {{due_date}}. Pay via DiscHub: {{pay_link}}',
+    },
+    {
+      id: 'rem_2',
+      timing: 'on_due',
+      daysOffset: 0,
+      channel: 'whatsapp',
+      enabled: true,
+      template:
+        'Reminder: Rent of {{amount}} for {{unit}} is due today. Pay instantly with Orange Money, MyZaka, Smega or EFT: {{pay_link}}',
+    },
+    {
+      id: 'rem_3',
+      timing: 'after_due',
+      daysOffset: 3,
+      channel: 'sms',
+      enabled: true,
+      template:
+        'Your rent for {{unit}} is 3 days past due ({{amount}}). Settle via DiscHub or upload proof: {{pay_link}}',
+    },
+    {
+      id: 'rem_4',
+      timing: 'weekly_overdue',
+      daysOffset: 7,
+      channel: 'email',
+      enabled: true,
+      template: 'Weekly overdue statement: Balance of {{amount}} remains unpaid for {{unit}}.',
+    },
+  ];
+}
+
+function defaultSlas(): SlaConfig[] {
+  return [
+    { urgency: 'emergency', responseHours: 2, resolutionHours: 6 },
+    { urgency: 'high', responseHours: 4, resolutionHours: 24 },
+    { urgency: 'medium', responseHours: 12, resolutionHours: 72 },
+    { urgency: 'low', responseHours: 24, resolutionHours: 168 },
+  ];
+}
+
+function createKalahariWorkspace(): LolwapaState {
   const currentMonth = getCurrentMonthKey();
   const prevMonth = getOffsetMonthKey(-1);
   const twoMonthsAgo = getOffsetMonthKey(-2);
 
   const settings: OrgSettings = {
     org: {
-      id: 'org_lolwapa_01',
+      id: 'org_kalahari',
       name: 'Kalahari Estates',
+      slug: 'kalahari-estates',
+      customDomain: 'portal.kalahariestates.co.bw',
       timezone: 'Africa/Gaborone',
       currency: 'BWP',
       brandColor: '#0F766E',
       logoUrl: '',
+      plan: 'enterprise',
+      status: 'active',
+      unitQuota: 250,
+      adminEmail: 'tshepo@kalahariestates.co.bw',
+      dischubMerchantId: 'DH-BW-88410',
+      enabledPaymentRails: [
+        'orange_money',
+        'myzaka',
+        'smega',
+        'fnb_pay2cell',
+        'paynow',
+        'visa_mastercard',
+      ],
+      createdAt: daysAgoIso(320),
     },
-    reminders: [
-      {
-        id: 'rem_1',
-        timing: 'before_due',
-        daysOffset: 3,
-        channel: 'whatsapp',
-        enabled: true,
-        template: 'Hi {{tenant_name}}, your rent of {{amount}} for {{unit}} is due on {{due_date}}. Pay online: {{pay_link}}',
-      },
-      {
-        id: 'rem_2',
-        timing: 'on_due',
-        daysOffset: 0,
-        channel: 'whatsapp',
-        enabled: true,
-        template: 'Reminder: Rent of {{amount}} for {{unit}} is due today. Pay securely via Paynow: {{pay_link}}',
-      },
-      {
-        id: 'rem_3',
-        timing: 'after_due',
-        daysOffset: 3,
-        channel: 'sms',
-        enabled: true,
-        template: 'Your rent for {{unit}} is 3 days past due ({{amount}}). Please settle or upload proof: {{pay_link}}',
-      },
-      {
-        id: 'rem_4',
-        timing: 'weekly_overdue',
-        daysOffset: 7,
-        channel: 'email',
-        enabled: true,
-        template: 'Weekly overdue statement: Balance of {{amount}} remains unpaid for {{unit}}.',
-      },
-    ],
-    slas: [
-      { urgency: 'emergency', responseHours: 2, resolutionHours: 6 },
-      { urgency: 'high', responseHours: 4, resolutionHours: 24 },
-      { urgency: 'medium', responseHours: 12, resolutionHours: 72 },
-      { urgency: 'low', responseHours: 24, resolutionHours: 168 },
-    ],
+    reminders: defaultReminders(),
+    slas: defaultSlas(),
     team: [
       {
         id: 'tm_1',
@@ -205,146 +254,36 @@ function createInitialSeed(): LolwapaState {
       address: '14 Independence Ave, Extension 9, Gaborone',
       ownerName: 'Bontle Kgosi',
       ownerEmail: 'bontle.kgosi@gmail.com',
+      imageUrl: IMG_LIFESTYLE,
       createdAt: daysAgoIso(145),
     },
   ];
 
   const units: Unit[] = [
-    // Kgale View Courtyard (6 units: 5 occupied, 1 vacant)
     { id: 'u_kv_1a', propertyId: 'prop_kgale', label: 'Unit 1A', bedrooms: 2, monthlyRent: 7500, status: 'occupied', currentTenantId: 'ten_thabo' },
     { id: 'u_kv_1b', propertyId: 'prop_kgale', label: 'Unit 1B', bedrooms: 2, monthlyRent: 7500, status: 'occupied', currentTenantId: 'ten_neo' },
     { id: 'u_kv_2a', propertyId: 'prop_kgale', label: 'Unit 2A', bedrooms: 3, monthlyRent: 9200, status: 'occupied', currentTenantId: 'ten_lorato' },
     { id: 'u_kv_2b', propertyId: 'prop_kgale', label: 'Unit 2B', bedrooms: 1, monthlyRent: 5800, status: 'vacant' },
     { id: 'u_kv_3a', propertyId: 'prop_kgale', label: 'Unit 3A', bedrooms: 2, monthlyRent: 7800, status: 'occupied', currentTenantId: 'ten_dintle' },
     { id: 'u_kv_3b', propertyId: 'prop_kgale', label: 'Unit 3B', bedrooms: 2, monthlyRent: 7800, status: 'maintenance' },
-    // Phakalane Gardens (4 townhouses: 3 occupied, 1 vacant)
     { id: 'u_pg_101', propertyId: 'prop_phakalane', label: 'Townhouse 101', bedrooms: 3, monthlyRent: 11500, status: 'occupied', currentTenantId: 'ten_tumelo' },
     { id: 'u_pg_102', propertyId: 'prop_phakalane', label: 'Townhouse 102', bedrooms: 3, monthlyRent: 11500, status: 'occupied', currentTenantId: 'ten_boitumelo' },
     { id: 'u_pg_103', propertyId: 'prop_phakalane', label: 'Townhouse 103', bedrooms: 4, monthlyRent: 14000, status: 'occupied', currentTenantId: 'ten_onkokame' },
     { id: 'u_pg_104', propertyId: 'prop_phakalane', label: 'Townhouse 104', bedrooms: 3, monthlyRent: 11500, status: 'vacant' },
-    // Extension 9 Terraces (2 units: 2 occupied)
     { id: 'u_e9_g1', propertyId: 'prop_ext9', label: 'Garden Suite G1', bedrooms: 2, monthlyRent: 8400, status: 'occupied', currentTenantId: 'ten_refilwe' },
     { id: 'u_e9_g2', propertyId: 'prop_ext9', label: 'Garden Suite G2', bedrooms: 2, monthlyRent: 8400, status: 'occupied', currentTenantId: 'ten_pako' },
   ];
 
   const tenants: Tenant[] = [
-    {
-      id: 'ten_thabo',
-      fullName: 'Thabo Molefe',
-      phone: '+267 71 442 890',
-      email: 'thabo.molefe@botsnet.bw',
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1a',
-      leaseStart: '2026-01-01',
-      leaseEnd: '2026-12-31',
-      monthlyRent: 7500,
-      status: 'active',
-      portalToken: 'tok_thabo_1a',
-    },
-    {
-      id: 'ten_neo',
-      fullName: 'Neo Kgathi',
-      phone: '+267 72 881 304',
-      email: 'neo.kgathi@gmail.com',
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1b',
-      leaseStart: '2026-03-01',
-      leaseEnd: '2027-02-28',
-      monthlyRent: 7500,
-      status: 'active',
-      portalToken: 'tok_neo_1b',
-    },
-    {
-      id: 'ten_lorato',
-      fullName: 'Lorato Ndlovu',
-      phone: '+267 74 219 551',
-      email: 'lorato.ndlovu@workmail.co.bw',
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_2a',
-      leaseStart: '2025-11-01',
-      leaseEnd: '2026-10-31',
-      monthlyRent: 9200,
-      status: 'notice',
-      portalToken: 'tok_lorato_2a',
-    },
-    {
-      id: 'ten_dintle',
-      fullName: 'Dintle Moeng',
-      phone: '+267 71 903 118',
-      email: 'dintle.moeng@gmail.com',
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_3a',
-      leaseStart: '2026-02-01',
-      leaseEnd: '2027-01-31',
-      monthlyRent: 7800,
-      status: 'active',
-      portalToken: 'tok_dintle_3a',
-    },
-    {
-      id: 'ten_tumelo',
-      fullName: 'Tumelo Sebego',
-      phone: '+267 75 612 009',
-      email: 'tumelo.sebego@debswana.bw',
-      propertyId: 'prop_phakalane',
-      unitId: 'u_pg_101',
-      leaseStart: '2026-01-15',
-      leaseEnd: '2027-01-14',
-      monthlyRent: 11500,
-      status: 'active',
-      portalToken: 'tok_tumelo_101',
-    },
-    {
-      id: 'ten_boitumelo',
-      fullName: 'Boitumelo Ratlou',
-      phone: '+267 71 334 776',
-      email: 'boitumelo.r@gmail.com',
-      propertyId: 'prop_phakalane',
-      unitId: 'u_pg_102',
-      leaseStart: '2026-04-01',
-      leaseEnd: '2027-03-31',
-      monthlyRent: 11500,
-      status: 'active',
-      portalToken: 'tok_boitumelo_102',
-    },
-    {
-      id: 'ten_onkokame',
-      fullName: 'Onkokame Masire',
-      phone: '+267 76 502 441',
-      email: 'onkokame@masirearch.co.bw',
-      propertyId: 'prop_phakalane',
-      unitId: 'u_pg_103',
-      leaseStart: '2025-09-01',
-      leaseEnd: '2027-08-31',
-      monthlyRent: 14000,
-      status: 'active',
-      portalToken: 'tok_onkokame_103',
-    },
-    {
-      id: 'ten_refilwe',
-      fullName: 'Refilwe Gaobakwe',
-      phone: '+267 72 410 982',
-      email: 'refilwe.g@gmail.com',
-      propertyId: 'prop_ext9',
-      unitId: 'u_e9_g1',
-      leaseStart: '2026-05-01',
-      leaseEnd: '2027-04-30',
-      monthlyRent: 8400,
-      status: 'active',
-      portalToken: 'tok_refilwe_g1',
-    },
-    {
-      id: 'ten_pako',
-      fullName: 'Pako Morapedi',
-      phone: '+267 73 118 640',
-      email: 'pako.morapedi@biust.ac.bw',
-      propertyId: 'prop_ext9',
-      unitId: 'u_e9_g2',
-      leaseStart: '2026-01-01',
-      leaseEnd: '2026-12-31',
-      monthlyRent: 8400,
-      status: 'active',
-      portalToken: 'tok_pako_g2',
-    },
+    { id: 'ten_thabo', fullName: 'Thabo Molefe', phone: '+267 71 442 890', email: 'thabo.molefe@botsnet.bw', propertyId: 'prop_kgale', unitId: 'u_kv_1a', leaseStart: '2026-01-01', leaseEnd: '2026-12-31', monthlyRent: 7500, status: 'active', portalToken: 'tok_thabo_1a', autoRemindWhatsapp: true },
+    { id: 'ten_neo', fullName: 'Neo Kgathi', phone: '+267 72 881 304', email: 'neo.kgathi@gmail.com', propertyId: 'prop_kgale', unitId: 'u_kv_1b', leaseStart: '2026-03-01', leaseEnd: '2027-02-28', monthlyRent: 7500, status: 'active', portalToken: 'tok_neo_1b', autoRemindWhatsapp: true },
+    { id: 'ten_lorato', fullName: 'Lorato Ndlovu', phone: '+267 74 219 551', email: 'lorato.ndlovu@workmail.co.bw', propertyId: 'prop_kgale', unitId: 'u_kv_2a', leaseStart: '2025-11-01', leaseEnd: '2026-10-31', monthlyRent: 9200, status: 'notice', portalToken: 'tok_lorato_2a' },
+    { id: 'ten_dintle', fullName: 'Dintle Moeng', phone: '+267 71 903 118', email: 'dintle.moeng@gmail.com', propertyId: 'prop_kgale', unitId: 'u_kv_3a', leaseStart: '2026-02-01', leaseEnd: '2027-01-31', monthlyRent: 7800, status: 'active', portalToken: 'tok_dintle_3a' },
+    { id: 'ten_tumelo', fullName: 'Tumelo Sebego', phone: '+267 75 612 009', email: 'tumelo.sebego@debswana.bw', propertyId: 'prop_phakalane', unitId: 'u_pg_101', leaseStart: '2026-01-15', leaseEnd: '2027-01-14', monthlyRent: 11500, status: 'active', portalToken: 'tok_tumelo_101' },
+    { id: 'ten_boitumelo', fullName: 'Boitumelo Ratlou', phone: '+267 71 334 776', email: 'boitumelo.r@gmail.com', propertyId: 'prop_phakalane', unitId: 'u_pg_102', leaseStart: '2026-04-01', leaseEnd: '2027-03-31', monthlyRent: 11500, status: 'active', portalToken: 'tok_boitumelo_102' },
+    { id: 'ten_onkokame', fullName: 'Onkokame Masire', phone: '+267 76 502 441', email: 'onkokame@masirearch.co.bw', propertyId: 'prop_phakalane', unitId: 'u_pg_103', leaseStart: '2025-09-01', leaseEnd: '2027-08-31', monthlyRent: 14000, status: 'active', portalToken: 'tok_onkokame_103' },
+    { id: 'ten_refilwe', fullName: 'Refilwe Gaobakwe', phone: '+267 72 410 982', email: 'refilwe.g@gmail.com', propertyId: 'prop_ext9', unitId: 'u_e9_g1', leaseStart: '2026-05-01', leaseEnd: '2027-04-30', monthlyRent: 8400, status: 'active', portalToken: 'tok_refilwe_g1' },
+    { id: 'ten_pako', fullName: 'Pako Morapedi', phone: '+267 73 118 640', email: 'pako.morapedi@biust.ac.bw', propertyId: 'prop_ext9', unitId: 'u_e9_g2', leaseStart: '2026-01-01', leaseEnd: '2026-12-31', monthlyRent: 8400, status: 'active', portalToken: 'tok_pako_g2' },
   ];
 
   const leases: Lease[] = tenants.map((t, idx) => ({
@@ -360,7 +299,6 @@ function createInitialSeed(): LolwapaState {
   }));
 
   const invoices: RentInvoice[] = [
-    // Current month invoices
     {
       id: 'inv_cur_1',
       month: currentMonth,
@@ -377,10 +315,11 @@ function createInitialSeed(): LolwapaState {
           invoiceId: 'inv_cur_1',
           tenantId: 'ten_thabo',
           amount: 3500,
-          method: 'paynow',
-          reference: 'PNW-884120',
+          method: 'orange_money',
+          reference: 'DH-OM-884120',
           paidAt: daysAgoIso(3),
           receiptNumber: 'RCP-2026-1201',
+          gateway: 'dischub',
         },
       ],
     },
@@ -400,10 +339,11 @@ function createInitialSeed(): LolwapaState {
           invoiceId: 'inv_cur_2',
           tenantId: 'ten_neo',
           amount: 7500,
-          method: 'paynow',
-          reference: 'PNW-884209',
+          method: 'myzaka',
+          reference: 'DH-MZ-884209',
           paidAt: daysAgoIso(2),
           receiptNumber: 'RCP-2026-1202',
+          gateway: 'dischub',
         },
       ],
     },
@@ -448,10 +388,11 @@ function createInitialSeed(): LolwapaState {
           invoiceId: 'inv_cur_5',
           tenantId: 'ten_tumelo',
           amount: 11500,
-          method: 'bank_transfer',
-          reference: 'FNB-992841',
+          method: 'fnb_pay2cell',
+          reference: 'DH-FNB-992841',
           paidAt: daysAgoIso(1),
           receiptNumber: 'RCP-2026-1203',
+          gateway: 'dischub',
         },
       ],
     },
@@ -483,10 +424,11 @@ function createInitialSeed(): LolwapaState {
           invoiceId: 'inv_cur_7',
           tenantId: 'ten_onkokame',
           amount: 14000,
-          method: 'paynow',
-          reference: 'PNW-884315',
+          method: 'visa_mastercard',
+          reference: 'DH-CRD-884315',
           paidAt: daysAgoIso(4),
           receiptNumber: 'RCP-2026-1204',
+          gateway: 'dischub',
         },
       ],
     },
@@ -506,10 +448,11 @@ function createInitialSeed(): LolwapaState {
           invoiceId: 'inv_cur_8',
           tenantId: 'ten_refilwe',
           amount: 8400,
-          method: 'mobile_money',
-          reference: 'ORG-554012',
+          method: 'smega',
+          reference: 'DH-SMG-554012',
           paidAt: daysAgoIso(5),
           receiptNumber: 'RCP-2026-1205',
+          gateway: 'dischub',
         },
       ],
     },
@@ -525,7 +468,6 @@ function createInitialSeed(): LolwapaState {
       dueDate: daysAgoDate(36),
       payments: [],
     },
-    // Previous month paid receipts for Thabo (so Tenant Portal has rich history & receipts!)
     {
       id: 'inv_prev_1',
       month: prevMonth,
@@ -542,10 +484,11 @@ function createInitialSeed(): LolwapaState {
           invoiceId: 'inv_prev_1',
           tenantId: 'ten_thabo',
           amount: 7500,
-          method: 'paynow',
-          reference: 'PNW-771204',
+          method: 'myzaka',
+          reference: 'DH-MZ-771204',
           paidAt: daysAgoIso(31),
           receiptNumber: 'RCP-2026-1104',
+          gateway: 'dischub',
         },
       ],
     },
@@ -565,75 +508,21 @@ function createInitialSeed(): LolwapaState {
           invoiceId: 'inv_prev_2',
           tenantId: 'ten_thabo',
           amount: 7500,
-          method: 'bank_transfer',
-          reference: 'ABSA-441098',
+          method: 'fnb_pay2cell',
+          reference: 'DH-FNB-441098',
           paidAt: daysAgoIso(61),
           receiptNumber: 'RCP-2026-1009',
-        },
-      ],
-    },
-    {
-      id: 'inv_prev_3',
-      month: prevMonth,
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1b',
-      tenantId: 'ten_neo',
-      amountDue: 7500,
-      amountPaid: 7500,
-      status: 'paid',
-      dueDate: daysAgoDate(32),
-      payments: [
-        {
-          id: 'pay_prev_3',
-          invoiceId: 'inv_prev_3',
-          tenantId: 'ten_neo',
-          amount: 7500,
-          method: 'paynow',
-          reference: 'PNW-771550',
-          paidAt: daysAgoIso(32),
-          receiptNumber: 'RCP-2026-1108',
+          gateway: 'dischub',
         },
       ],
     },
   ];
 
   const vendors: Vendor[] = [
-    {
-      id: 'ven_kagiso',
-      name: 'Kagiso Rantao',
-      company: 'Gaborone Rapid Plumbing',
-      trade: 'plumbing',
-      phone: '+267 71 605 221',
-      email: 'dispatch@rapidplumbing.co.bw',
-      portalToken: 'vtok_kagiso_plumb',
-    },
-    {
-      id: 'ven_tebogo',
-      name: 'Tebogo Motsumi',
-      company: 'Sparkline Electrical BW',
-      trade: 'electrical',
-      phone: '+267 74 883 109',
-      email: 'tebogo@sparkline.co.bw',
-      portalToken: 'vtok_tebogo_elec',
-    },
-    {
-      id: 'ven_kabelo',
-      name: 'Kabelo Ditlhogo',
-      company: 'Apex Roofing & Waterproofing',
-      trade: 'roofing',
-      phone: '+267 72 330 417',
-      email: 'kabelo@apexroofing.co.bw',
-      portalToken: 'vtok_kabelo_roof',
-    },
-    {
-      id: 'ven_masego',
-      name: 'Masego Chibana',
-      company: 'CoolBreeze Aircon & HVAC',
-      trade: 'hvac',
-      phone: '+267 75 912 880',
-      email: 'service@coolbreeze.co.bw',
-      portalToken: 'vtok_masego_hvac',
-    },
+    { id: 'ven_kagiso', name: 'Kagiso Rantao', company: 'Gaborone Rapid Plumbing', trade: 'plumbing', phone: '+267 71 605 221', email: 'dispatch@rapidplumbing.co.bw', portalToken: 'vtok_kagiso_plumb' },
+    { id: 'ven_tebogo', name: 'Tebogo Motsumi', company: 'Sparkline Electrical BW', trade: 'electrical', phone: '+267 74 883 109', email: 'tebogo@sparkline.co.bw', portalToken: 'vtok_tebogo_elec' },
+    { id: 'ven_kabelo', name: 'Kabelo Ditlhogo', company: 'Apex Roofing & Waterproofing', trade: 'roofing', phone: '+267 72 330 417', email: 'kabelo@apexroofing.co.bw', portalToken: 'vtok_kabelo_roof' },
+    { id: 'ven_masego', name: 'Masego Chibana', company: 'CoolBreeze Aircon & HVAC', trade: 'hvac', phone: '+267 75 912 880', email: 'service@coolbreeze.co.bw', portalToken: 'vtok_masego_hvac' },
   ];
 
   const tickets: Ticket[] = [
@@ -646,40 +535,17 @@ function createInitialSeed(): LolwapaState {
       vendorId: 'ven_kagiso',
       category: 'plumbing',
       title: 'Kitchen sink P-trap leaking into cabinet',
-      description: 'Water is dripping steadily from the white PVC joint under the double kitchen sink whenever the tap runs. The cabinet floor is damp and starting to swell.',
+      description:
+        'Water is dripping steadily from the white PVC joint under the double kitchen sink whenever the tap runs. The cabinet floor is damp and starting to swell.',
       urgency: 'high',
       status: 'in_progress',
       photos: [IMG_PLUMBING],
-      slaDueAt: hoursFromNowIso(-5), // SLA Breached!
+      slaDueAt: hoursFromNowIso(-5),
       createdAt: daysAgoIso(2),
       events: [
-        {
-          id: 'ev_1',
-          ticketId: 'tkt_1',
-          actorName: 'Thabo Molefe',
-          actorRole: 'tenant',
-          type: 'created',
-          message: 'Logged maintenance issue via tenant portal with 1 photo attached.',
-          createdAt: daysAgoIso(2),
-        },
-        {
-          id: 'ev_2',
-          ticketId: 'tkt_1',
-          actorName: 'Lesego Modise',
-          actorRole: 'manager',
-          type: 'vendor_assigned',
-          message: 'Assigned to Kagiso Rantao (Gaborone Rapid Plumbing).',
-          createdAt: daysAgoIso(1.5),
-        },
-        {
-          id: 'ev_3',
-          ticketId: 'tkt_1',
-          actorName: 'Kagiso Rantao',
-          actorRole: 'vendor',
-          type: 'vendor_accepted',
-          message: 'Accepted job and marked in progress. Picking up 40mm trap seal.',
-          createdAt: daysAgoIso(0.5),
-        },
+        { id: 'ev_1', ticketId: 'tkt_1', actorName: 'Thabo Molefe', actorRole: 'tenant', type: 'created', message: 'Logged maintenance issue via tenant portal with 1 photo attached.', createdAt: daysAgoIso(2) },
+        { id: 'ev_2', ticketId: 'tkt_1', actorName: 'Lesego Modise', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Kagiso Rantao (Gaborone Rapid Plumbing).', createdAt: daysAgoIso(1.5) },
+        { id: 'ev_3', ticketId: 'tkt_1', actorName: 'Kagiso Rantao', actorRole: 'vendor', type: 'vendor_accepted', message: 'Accepted job and marked in progress. Picking up 40mm trap seal.', createdAt: daysAgoIso(0.5) },
       ],
     },
     {
@@ -691,31 +557,16 @@ function createInitialSeed(): LolwapaState {
       vendorId: 'ven_tebogo',
       category: 'electrical',
       title: 'Stove circuit breaker trips repeatedly',
-      description: 'The 32A stove breaker on the main distribution board trips within 2 minutes of turning on the oven. Rest of the townhouse has power.',
+      description:
+        'The 32A stove breaker on the main distribution board trips within 2 minutes of turning on the oven. Rest of the townhouse has power.',
       urgency: 'emergency',
       status: 'assigned',
       photos: [IMG_ELECTRICAL],
-      slaDueAt: hoursFromNowIso(-2), // SLA Breached!
+      slaDueAt: hoursFromNowIso(-2),
       createdAt: daysAgoIso(1),
       events: [
-        {
-          id: 'ev_4',
-          ticketId: 'tkt_2',
-          actorName: 'Boitumelo Ratlou',
-          actorRole: 'tenant',
-          type: 'created',
-          message: 'Reported emergency breaker trip with photo of distribution board.',
-          createdAt: daysAgoIso(1),
-        },
-        {
-          id: 'ev_5',
-          ticketId: 'tkt_2',
-          actorName: 'Lesego Modise',
-          actorRole: 'manager',
-          type: 'vendor_assigned',
-          message: 'Assigned to Tebogo Motsumi (Sparkline Electrical BW).',
-          createdAt: daysAgoIso(0.7),
-        },
+        { id: 'ev_4', ticketId: 'tkt_2', actorName: 'Boitumelo Ratlou', actorRole: 'tenant', type: 'created', message: 'Reported emergency breaker trip with photo of distribution board.', createdAt: daysAgoIso(1) },
+        { id: 'ev_5', ticketId: 'tkt_2', actorName: 'Lesego Modise', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Tebogo Motsumi (Sparkline Electrical BW).', createdAt: daysAgoIso(0.7) },
       ],
     },
     {
@@ -726,22 +577,15 @@ function createInitialSeed(): LolwapaState {
       vendorId: 'ven_kabelo',
       category: 'roofing',
       title: 'Damp plaster stain near living room cornice',
-      description: 'Light brown moisture patch appeared along the north ceiling cornice after last week rainstorm. Needs roof flashing check before repainting.',
+      description:
+        'Light brown moisture patch appeared along the north ceiling cornice after last week rainstorm. Needs roof flashing check before repainting.',
       urgency: 'medium',
       status: 'triaged',
       photos: [IMG_CEILING],
       slaDueAt: hoursFromNowIso(28),
       createdAt: daysAgoIso(1),
       events: [
-        {
-          id: 'ev_6',
-          ticketId: 'tkt_3',
-          actorName: 'Lesego Modise',
-          actorRole: 'manager',
-          type: 'created',
-          message: 'Created inspection ticket during unit turnover walkthrough.',
-          createdAt: daysAgoIso(1),
-        },
+        { id: 'ev_6', ticketId: 'tkt_3', actorName: 'Lesego Modise', actorRole: 'manager', type: 'created', message: 'Created inspection ticket during unit turnover walkthrough.', createdAt: daysAgoIso(1) },
       ],
     },
     {
@@ -760,24 +604,8 @@ function createInitialSeed(): LolwapaState {
       slaDueAt: hoursFromNowIso(42),
       createdAt: daysAgoIso(0.5),
       events: [
-        {
-          id: 'ev_7',
-          ticketId: 'tkt_4',
-          actorName: 'Lorato Ndlovu',
-          actorRole: 'tenant',
-          type: 'created',
-          message: 'Submitted via tenant portal.',
-          createdAt: daysAgoIso(0.5),
-        },
-        {
-          id: 'ev_8',
-          ticketId: 'tkt_4',
-          actorName: 'Lesego Modise',
-          actorRole: 'manager',
-          type: 'vendor_assigned',
-          message: 'Assigned to Kagiso Rantao (Gaborone Rapid Plumbing).',
-          createdAt: daysAgoIso(0.3),
-        },
+        { id: 'ev_7', ticketId: 'tkt_4', actorName: 'Lorato Ndlovu', actorRole: 'tenant', type: 'created', message: 'Submitted via tenant portal.', createdAt: daysAgoIso(0.5) },
+        { id: 'ev_8', ticketId: 'tkt_4', actorName: 'Lesego Modise', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Kagiso Rantao (Gaborone Rapid Plumbing).', createdAt: daysAgoIso(0.3) },
       ],
     },
     {
@@ -795,15 +623,7 @@ function createInitialSeed(): LolwapaState {
       slaDueAt: hoursFromNowIso(96),
       createdAt: daysAgoIso(0.2),
       events: [
-        {
-          id: 'ev_9',
-          ticketId: 'tkt_5',
-          actorName: 'Refilwe Gaobakwe',
-          actorRole: 'tenant',
-          type: 'created',
-          message: 'Logged via tenant portal.',
-          createdAt: daysAgoIso(0.2),
-        },
+        { id: 'ev_9', ticketId: 'tkt_5', actorName: 'Refilwe Gaobakwe', actorRole: 'tenant', type: 'created', message: 'Logged via tenant portal.', createdAt: daysAgoIso(0.2) },
       ],
     },
     {
@@ -824,24 +644,8 @@ function createInitialSeed(): LolwapaState {
       resolvedAt: daysAgoIso(7),
       costAmount: 950,
       events: [
-        {
-          id: 'ev_10',
-          ticketId: 'tkt_6',
-          actorName: 'Thabo Molefe',
-          actorRole: 'tenant',
-          type: 'created',
-          message: 'Requested routine AC service.',
-          createdAt: daysAgoIso(10),
-        },
-        {
-          id: 'ev_11',
-          ticketId: 'tkt_6',
-          actorName: 'Masego Chibana',
-          actorRole: 'vendor',
-          type: 'status_changed',
-          message: 'Cleaned coils, flushed drain line, tested cooling at 18°C. Logged cost P950.00.',
-          createdAt: daysAgoIso(7),
-        },
+        { id: 'ev_10', ticketId: 'tkt_6', actorName: 'Thabo Molefe', actorRole: 'tenant', type: 'created', message: 'Requested routine AC service.', createdAt: daysAgoIso(10) },
+        { id: 'ev_11', ticketId: 'tkt_6', actorName: 'Masego Chibana', actorRole: 'vendor', type: 'status_changed', message: 'Cleaned coils, flushed drain line, tested cooling at 18°C. Logged cost P950.00.', createdAt: daysAgoIso(7) },
       ],
     },
     {
@@ -862,61 +666,55 @@ function createInitialSeed(): LolwapaState {
       resolvedAt: daysAgoIso(14),
       costAmount: 620,
       events: [
-        {
-          id: 'ev_12',
-          ticketId: 'tkt_7',
-          actorName: 'Kagiso Rantao',
-          actorRole: 'vendor',
-          type: 'status_changed',
-          message: 'Fitted brass tap head and tested under pressure.',
-          createdAt: daysAgoIso(14),
-        },
+        { id: 'ev_12', ticketId: 'tkt_7', actorName: 'Kagiso Rantao', actorRole: 'vendor', type: 'status_changed', message: 'Fitted brass tap head and tested under pressure.', createdAt: daysAgoIso(14) },
       ],
     },
   ];
 
   const statements: OwnerStatement[] = [
+    { id: 'stmt_1', month: currentMonth, propertyId: 'prop_kgale', propertyName: 'Kgale View Courtyard', ownerName: 'Mpho & Sons Holdings', collected: 11000, outstanding: 21000, maintenanceSpend: 950, managementFee: 1100, netPayable: 8950, generatedAt: daysAgoIso(1), unitCount: 6 },
+    { id: 'stmt_2', month: currentMonth, propertyId: 'prop_phakalane', propertyName: 'Phakalane Gardens', ownerName: 'Naledi Property Trust', collected: 25500, outstanding: 11500, maintenanceSpend: 620, managementFee: 2550, netPayable: 22330, generatedAt: daysAgoIso(1), unitCount: 4 },
+    { id: 'stmt_3', month: currentMonth, propertyId: 'prop_ext9', propertyName: 'Extension 9 Terraces', ownerName: 'Bontle Kgosi', collected: 8400, outstanding: 8400, maintenanceSpend: 0, managementFee: 840, netPayable: 7560, generatedAt: daysAgoIso(1), unitCount: 2 },
+  ];
+
+  const notices: PropertyNotice[] = [
     {
-      id: 'stmt_1',
-      month: currentMonth,
+      id: 'not_1',
       propertyId: 'prop_kgale',
-      propertyName: 'Kgale View Courtyard',
-      ownerName: 'Mpho & Sons Holdings',
-      collected: 11000,
-      outstanding: 21000,
-      maintenanceSpend: 950,
-      managementFee: 1100,
-      netPayable: 8950,
-      generatedAt: daysAgoIso(1),
-      unitCount: 6,
+      title: 'Backup JoJo water booster service — Saturday 09:00',
+      body: 'Scheduled 45-minute flush of the courtyard backup pressure pump this Saturday morning. Municipal water remains connected, though upper floor pressure may dip briefly.',
+      category: 'water_power',
+      publishedAt: daysAgoIso(1),
+      authorName: 'Lesego Modise',
     },
     {
-      id: 'stmt_2',
-      month: currentMonth,
-      propertyId: 'prop_phakalane',
-      propertyName: 'Phakalane Gardens',
-      ownerName: 'Naledi Property Trust',
-      collected: 25500,
-      outstanding: 11500,
-      maintenanceSpend: 620,
-      managementFee: 2550,
-      netPayable: 22330,
-      generatedAt: daysAgoIso(1),
-      unitCount: 4,
+      id: 'not_2',
+      propertyId: 'prop_kgale',
+      title: 'Monthly pedestrian gate code rotated',
+      body: 'Your updated visitor intercom pin for December is 4819#. Please do not share the main access code with delivery couriers outside business hours.',
+      category: 'security',
+      publishedAt: daysAgoIso(4),
+      authorName: 'Kalahari Security Desk',
     },
     {
-      id: 'stmt_3',
-      month: currentMonth,
-      propertyId: 'prop_ext9',
-      propertyName: 'Extension 9 Terraces',
-      ownerName: 'Bontle Kgosi',
-      collected: 8400,
-      outstanding: 8400,
-      maintenanceSpend: 0,
-      managementFee: 840,
-      netPayable: 7560,
-      generatedAt: daysAgoIso(1),
-      unitCount: 2,
+      id: 'not_3',
+      propertyId: 'prop_kgale',
+      title: 'Zero-fee local payments now live via DiscHub',
+      body: 'You can now settle rent directly from this portal using Orange Money, MyZaka, Smega, FNB Pay2Cell, or bank card with instant PDF receipt issuance.',
+      category: 'billing',
+      publishedAt: daysAgoIso(7),
+      authorName: 'Tshepo Mokoena',
+    },
+  ];
+
+  const messages: TenantMessage[] = [
+    {
+      id: 'msg_1',
+      tenantId: 'ten_thabo',
+      senderName: 'Lesego Modise',
+      senderRole: 'manager',
+      body: 'Hi Thabo, Kagiso from Gaborone Rapid Plumbing is scheduled to finish the kitchen P-trap seal replacement today at 14:30. Let us know if the gate needs to be buzzed.',
+      createdAt: daysAgoIso(0.4),
     },
   ];
 
@@ -930,14 +728,369 @@ function createInitialSeed(): LolwapaState {
     tickets,
     vendors,
     statements,
+    notices,
+    messages,
   };
 }
 
-// Simulated Paynow session tracker for realistic polling on /t/[token]/paid?ref=...
-interface PaynowSession {
+function createOkavangoWorkspace(): LolwapaState {
+  const currentMonth = getCurrentMonthKey();
+  const org: Organization = {
+    id: 'org_okavango',
+    name: 'Okavango Urban Living',
+    slug: 'okavango-living',
+    customDomain: 'residents.okavangoliving.co.bw',
+    timezone: 'Africa/Gaborone',
+    currency: 'BWP',
+    brandColor: '#1D4ED8',
+    logoUrl: '',
+    plan: 'growth',
+    status: 'active',
+    unitQuota: 80,
+    adminEmail: 'keabetswe@okavangoliving.co.bw',
+    dischubMerchantId: 'DH-BW-91042',
+    enabledPaymentRails: ['orange_money', 'myzaka', 'smega', 'fnb_pay2cell'],
+    createdAt: daysAgoIso(190),
+  };
+
+  const propId = 'prop_okv_cbd';
+  const units: Unit[] = [
+    { id: 'u_okv_1', propertyId: propId, label: 'Loft 401', bedrooms: 2, monthlyRent: 9800, status: 'occupied', currentTenantId: 'ten_okv_1' },
+    { id: 'u_okv_2', propertyId: propId, label: 'Loft 402', bedrooms: 2, monthlyRent: 9800, status: 'occupied', currentTenantId: 'ten_okv_2' },
+    { id: 'u_okv_3', propertyId: propId, label: 'Penthouse 501', bedrooms: 3, monthlyRent: 16500, status: 'occupied', currentTenantId: 'ten_okv_3' },
+    { id: 'u_okv_4', propertyId: propId, label: 'Studio 204', bedrooms: 1, monthlyRent: 6400, status: 'vacant' },
+  ];
+  const tenants: Tenant[] = [
+    { id: 'ten_okv_1', fullName: 'Mphoetsile Banda', phone: '+267 72 304 119', email: 'mpho.banda@gmail.com', propertyId: propId, unitId: 'u_okv_1', leaseStart: '2026-02-01', leaseEnd: '2027-01-31', monthlyRent: 9800, status: 'active', portalToken: 'tok_okv_401' },
+    { id: 'ten_okv_2', fullName: 'Kgomotso Pilane', phone: '+267 71 802 440', email: 'kpilane@fnb.co.bw', propertyId: propId, unitId: 'u_okv_2', leaseStart: '2026-03-01', leaseEnd: '2027-02-28', monthlyRent: 9800, status: 'active', portalToken: 'tok_okv_402' },
+    { id: 'ten_okv_3', fullName: 'Oratile Setlhare', phone: '+267 74 510 229', email: 'oratile@setlharelaw.bw', propertyId: propId, unitId: 'u_okv_3', leaseStart: '2025-12-01', leaseEnd: '2026-11-30', monthlyRent: 16500, status: 'active', portalToken: 'tok_okv_501' },
+  ];
+
+  return {
+    settings: {
+      org,
+      reminders: defaultReminders(),
+      slas: defaultSlas(),
+      team: [
+        { id: 'tm_okv_1', name: 'Keabetswe Moagi', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(190) },
+      ],
+    },
+    properties: [
+      {
+        id: propId,
+        name: 'CBD Skyline Lofts',
+        address: 'Plot 54355, New CBD, Gaborone',
+        ownerName: 'Okavango REIT Partners',
+        ownerEmail: 'ops@okavangoreit.co.bw',
+        imageUrl: IMG_ESTATE,
+        createdAt: daysAgoIso(190),
+      },
+    ],
+    units,
+    leases: tenants.map((t, idx) => ({
+      id: `lease_okv_${idx}`,
+      unitId: t.unitId,
+      propertyId: t.propertyId,
+      tenantId: t.id,
+      startDate: t.leaseStart,
+      endDate: t.leaseEnd,
+      monthlyRent: t.monthlyRent,
+      depositAmount: t.monthlyRent,
+      status: 'active',
+    })),
+    tenants,
+    invoices: [
+      {
+        id: 'inv_okv_1',
+        month: currentMonth,
+        propertyId: propId,
+        unitId: 'u_okv_1',
+        tenantId: 'ten_okv_1',
+        amountDue: 9800,
+        amountPaid: 9800,
+        status: 'paid',
+        dueDate: daysAgoDate(2),
+        payments: [
+          { id: 'pay_okv_1', invoiceId: 'inv_okv_1', tenantId: 'ten_okv_1', amount: 9800, method: 'orange_money', reference: 'DH-OM-551920', paidAt: daysAgoIso(2), receiptNumber: 'RCP-OKV-01', gateway: 'dischub' },
+        ],
+      },
+      {
+        id: 'inv_okv_2',
+        month: currentMonth,
+        propertyId: propId,
+        unitId: 'u_okv_2',
+        tenantId: 'ten_okv_2',
+        amountDue: 9800,
+        amountPaid: 9800,
+        status: 'paid',
+        dueDate: daysAgoDate(2),
+        payments: [
+          { id: 'pay_okv_2', invoiceId: 'inv_okv_2', tenantId: 'ten_okv_2', amount: 9800, method: 'fnb_pay2cell', reference: 'DH-FNB-551999', paidAt: daysAgoIso(1), receiptNumber: 'RCP-OKV-02', gateway: 'dischub' },
+        ],
+      },
+      {
+        id: 'inv_okv_3',
+        month: currentMonth,
+        propertyId: propId,
+        unitId: 'u_okv_3',
+        tenantId: 'ten_okv_3',
+        amountDue: 16500,
+        amountPaid: 0,
+        status: 'overdue',
+        dueDate: daysAgoDate(9),
+        payments: [],
+      },
+    ],
+    tickets: [
+      {
+        id: 'tkt_okv_1',
+        code: 'OKV-201',
+        propertyId: propId,
+        unitId: 'u_okv_3',
+        tenantId: 'ten_okv_3',
+        category: 'hvac',
+        title: 'Living room ducted aircon thermostat reset',
+        description: 'Wall thermostat displays E4 fault after afternoon power surge.',
+        urgency: 'high',
+        status: 'new',
+        photos: [],
+        slaDueAt: hoursFromNowIso(14),
+        createdAt: daysAgoIso(0.5),
+        events: [
+          { id: 'ev_okv_1', ticketId: 'tkt_okv_1', actorName: 'Oratile Setlhare', actorRole: 'tenant', type: 'created', message: 'Reported via tenant portal.', createdAt: daysAgoIso(0.5) },
+        ],
+      },
+    ],
+    vendors: [
+      { id: 'ven_okv_1', name: 'Tebogo Motsumi', company: 'Sparkline Electrical BW', trade: 'electrical', phone: '+267 74 883 109', email: 'tebogo@sparkline.co.bw', portalToken: 'vtok_okv_elec' },
+    ],
+    statements: [],
+    notices: [],
+    messages: [],
+  };
+}
+
+function createZambeziWorkspace(): LolwapaState {
+  const currentMonth = getCurrentMonthKey();
+  const org: Organization = {
+    id: 'org_zambezi',
+    name: 'Zambezi Crest Properties',
+    slug: 'zambezi-crest',
+    customDomain: 'rent.zambezicrest.co.zw',
+    timezone: 'Africa/Harare',
+    currency: 'USD',
+    brandColor: '#7C3AED',
+    logoUrl: '',
+    plan: 'growth',
+    status: 'active',
+    unitQuota: 120,
+    adminEmail: 'tatenda@zambezicrest.co.zw',
+    dischubMerchantId: 'DH-ZW-40218',
+    enabledPaymentRails: ['ecocash', 'paynow', 'visa_mastercard'],
+    createdAt: daysAgoIso(125),
+  };
+
+  const propId = 'prop_zam_borrowdale';
+  const units: Unit[] = [
+    { id: 'u_zam_1', propertyId: propId, label: 'Villa 1', bedrooms: 4, monthlyRent: 1850, status: 'occupied', currentTenantId: 'ten_zam_1' },
+    { id: 'u_zam_2', propertyId: propId, label: 'Villa 2', bedrooms: 3, monthlyRent: 1450, status: 'occupied', currentTenantId: 'ten_zam_2' },
+    { id: 'u_zam_3', propertyId: propId, label: 'Villa 3', bedrooms: 3, monthlyRent: 1450, status: 'occupied', currentTenantId: 'ten_zam_3' },
+  ];
+  const tenants: Tenant[] = [
+    { id: 'ten_zam_1', fullName: 'Rumbidzai Chikwanda', phone: '+263 77 219 8821', email: 'rumbi@chikwanda.co.zw', propertyId: propId, unitId: 'u_zam_1', leaseStart: '2026-01-01', leaseEnd: '2026-12-31', monthlyRent: 1850, status: 'active', portalToken: 'tok_zam_v1' },
+    { id: 'ten_zam_2', fullName: 'Farai Moyo', phone: '+263 77 440 1209', email: 'farai.moyo@gmail.com', propertyId: propId, unitId: 'u_zam_2', leaseStart: '2026-04-01', leaseEnd: '2027-03-31', monthlyRent: 1450, status: 'active', portalToken: 'tok_zam_v2' },
+    { id: 'ten_zam_3', fullName: 'Nyasha Dube', phone: '+263 78 302 9912', email: 'nyasha.dube@harare.co.zw', propertyId: propId, unitId: 'u_zam_3', leaseStart: '2026-05-01', leaseEnd: '2027-04-30', monthlyRent: 1450, status: 'active', portalToken: 'tok_zam_v3' },
+  ];
+
+  return {
+    settings: {
+      org,
+      reminders: defaultReminders(),
+      slas: defaultSlas(),
+      team: [
+        { id: 'tm_zam_1', name: 'Tatenda Mutasa', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(125) },
+      ],
+    },
+    properties: [
+      {
+        id: propId,
+        name: 'Borrowdale Brook Villas',
+        address: '18 Brooke Drive, Borrowdale, Harare',
+        ownerName: 'Zambezi Holdings Ltd',
+        ownerEmail: 'board@zambeziholdings.co.zw',
+        imageUrl: IMG_PHAKALANE,
+        createdAt: daysAgoIso(125),
+      },
+    ],
+    units,
+    leases: tenants.map((t, idx) => ({
+      id: `lease_zam_${idx}`,
+      unitId: t.unitId,
+      propertyId: t.propertyId,
+      tenantId: t.id,
+      startDate: t.leaseStart,
+      endDate: t.leaseEnd,
+      monthlyRent: t.monthlyRent,
+      depositAmount: t.monthlyRent,
+      status: 'active',
+    })),
+    tenants,
+    invoices: [
+      {
+        id: 'inv_zam_1',
+        month: currentMonth,
+        propertyId: propId,
+        unitId: 'u_zam_1',
+        tenantId: 'ten_zam_1',
+        amountDue: 1850,
+        amountPaid: 1850,
+        status: 'paid',
+        dueDate: daysAgoDate(2),
+        payments: [
+          { id: 'pay_zam_1', invoiceId: 'inv_zam_1', tenantId: 'ten_zam_1', amount: 1850, method: 'ecocash', reference: 'DH-ECO-22104', paidAt: daysAgoIso(2), receiptNumber: 'RCP-ZAM-01', gateway: 'dischub' },
+        ],
+      },
+      {
+        id: 'inv_zam_2',
+        month: currentMonth,
+        propertyId: propId,
+        unitId: 'u_zam_2',
+        tenantId: 'ten_zam_2',
+        amountDue: 1450,
+        amountPaid: 1450,
+        status: 'paid',
+        dueDate: daysAgoDate(2),
+        payments: [
+          { id: 'pay_zam_2', invoiceId: 'inv_zam_2', tenantId: 'ten_zam_2', amount: 1450, method: 'paynow', reference: 'DH-PNW-22109', paidAt: daysAgoIso(1), receiptNumber: 'RCP-ZAM-02', gateway: 'dischub' },
+        ],
+      },
+      {
+        id: 'inv_zam_3',
+        month: currentMonth,
+        propertyId: propId,
+        unitId: 'u_zam_3',
+        tenantId: 'ten_zam_3',
+        amountDue: 1450,
+        amountPaid: 0,
+        status: 'due',
+        dueDate: daysAgoDate(-2),
+        payments: [],
+      },
+    ],
+    tickets: [],
+    vendors: [],
+    statements: [],
+    notices: [],
+    messages: [],
+  };
+}
+
+function createSandtonWorkspace(): LolwapaState {
+  const org: Organization = {
+    id: 'org_sandton',
+    name: 'Sandton Horizon Group',
+    slug: 'sandton-horizon',
+    customDomain: 'app.sandtonhorizon.co.za',
+    timezone: 'Africa/Johannesburg',
+    currency: 'ZAR',
+    brandColor: '#B45309',
+    logoUrl: '',
+    plan: 'starter',
+    status: 'trial',
+    unitQuota: 40,
+    adminEmail: 'lerato@sandtonhorizon.co.za',
+    dischubMerchantId: 'DH-ZA-11904',
+    enabledPaymentRails: ['fnb_pay2cell', 'visa_mastercard'],
+    createdAt: daysAgoIso(12),
+  };
+
+  return {
+    settings: {
+      org,
+      reminders: defaultReminders(),
+      slas: defaultSlas(),
+      team: [
+        { id: 'tm_za_1', name: 'Lerato Khumalo', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(12) },
+      ],
+    },
+    properties: [
+      {
+        id: 'prop_za_1',
+        name: 'Morningside Courtyard',
+        address: '42 Rivonia Rd, Morningside, Sandton',
+        ownerName: 'Horizon Capital',
+        ownerEmail: 'assets@horizoncap.co.za',
+        imageUrl: IMG_KGALE,
+        createdAt: daysAgoIso(12),
+      },
+    ],
+    units: [
+      { id: 'u_za_1', propertyId: 'prop_za_1', label: 'Suite 101', bedrooms: 2, monthlyRent: 16500, status: 'vacant' },
+      { id: 'u_za_2', propertyId: 'prop_za_1', label: 'Suite 102', bedrooms: 2, monthlyRent: 16500, status: 'vacant' },
+    ],
+    leases: [],
+    tenants: [],
+    invoices: [],
+    tickets: [],
+    vendors: [],
+    statements: [],
+    notices: [],
+    messages: [],
+  };
+}
+
+function createInitialPlatformSeed(): MultiTenantPlatformState {
+  const kalahari = createKalahariWorkspace();
+  const okavango = createOkavangoWorkspace();
+  const zambezi = createZambeziWorkspace();
+  const sandton = createSandtonWorkspace();
+
+  return {
+    activeOrgId: kalahari.settings.org.id,
+    platformFeeRate: 1.5,
+    workspaces: {
+      [kalahari.settings.org.id]: kalahari,
+      [okavango.settings.org.id]: okavango,
+      [zambezi.settings.org.id]: zambezi,
+      [sandton.settings.org.id]: sandton,
+    },
+    auditLog: [
+      {
+        id: 'aud_1',
+        timestamp: daysAgoIso(0.2),
+        actor: 'Super Admin',
+        action: 'Enabled Orange Money, MyZaka & Smega local rails via DiscHub Gateway',
+        targetOrgName: 'Kalahari Estates',
+        category: 'gateway',
+      },
+      {
+        id: 'aud_2',
+        timestamp: daysAgoIso(2),
+        actor: 'Super Admin',
+        action: 'Upgraded unit quota from 80 to 120 units (Growth plan)',
+        targetOrgName: 'Zambezi Crest Properties',
+        category: 'billing',
+      },
+      {
+        id: 'aud_3',
+        timestamp: daysAgoIso(12),
+        actor: 'Super Admin',
+        action: 'Provisioned isolated tenant workspace sandton-horizon.lolwapa.app',
+        targetOrgName: 'Sandton Horizon Group',
+        category: 'provisioning',
+      },
+    ],
+  };
+}
+
+// Simulated DiscHub Payment session tracker
+interface DiscHubSession {
   ref: string;
+  orgId: string;
   token: string;
   amount: number;
+  paymentRail: DiscHubLocalRail;
+  payerAccount?: string;
   createdAt: number;
   pollCount: number;
   desiredOutcome: 'paid' | 'failed';
@@ -945,7 +1098,7 @@ interface PaynowSession {
   receiptNumber?: string;
 }
 
-const paynowSessions = new Map<string, PaynowSession>();
+const dischubSessions = new Map<string, DiscHubSession>();
 
 let qaConfig: QaConfig = {
   simulateError: false,
@@ -958,16 +1111,19 @@ function notify() {
   listeners.forEach((fn) => fn());
 }
 
-function loadState(): LolwapaState {
+function loadPlatformState(): MultiTenantPlatformState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      return JSON.parse(raw) as LolwapaState;
+      const parsed = JSON.parse(raw) as MultiTenantPlatformState;
+      if (parsed && parsed.workspaces && parsed.activeOrgId && parsed.workspaces[parsed.activeOrgId]) {
+        return parsed;
+      }
     }
   } catch {
     // fallback to seed
   }
-  const seed = createInitialSeed();
+  const seed = createInitialPlatformSeed();
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(seed));
   } catch {
@@ -976,10 +1132,10 @@ function loadState(): LolwapaState {
   return seed;
 }
 
-let state: LolwapaState = loadState();
+let platform: MultiTenantPlatformState = loadPlatformState();
 
-function saveState(next: LolwapaState) {
-  state = next;
+function savePlatform(next: MultiTenantPlatformState) {
+  platform = next;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
@@ -988,10 +1144,43 @@ function saveState(next: LolwapaState) {
   notify();
 }
 
+function getActiveWorkspace(): LolwapaState {
+  return (
+    platform.workspaces[platform.activeOrgId] ??
+    Object.values(platform.workspaces)[0]
+  );
+}
+
+function updateActiveWorkspace(updater: (ws: LolwapaState) => LolwapaState) {
+  const id = platform.activeOrgId;
+  const current = getActiveWorkspace();
+  const nextWs = updater(current);
+  savePlatform({
+    ...platform,
+    workspaces: {
+      ...platform.workspaces,
+      [id]: nextWs,
+    },
+  });
+}
+
+function updateWorkspaceById(orgId: string, updater: (ws: LolwapaState) => LolwapaState) {
+  const current = platform.workspaces[orgId];
+  if (!current) return;
+  savePlatform({
+    ...platform,
+    workspaces: {
+      ...platform.workspaces,
+      [orgId]: updater(current),
+    },
+  });
+}
+
 function getEffectiveState(): LolwapaState {
+  const ws = getActiveWorkspace();
   if (qaConfig.emptyMode) {
     return {
-      settings: state.settings,
+      settings: ws.settings,
       properties: [],
       units: [],
       leases: [],
@@ -1000,15 +1189,35 @@ function getEffectiveState(): LolwapaState {
       tickets: [],
       vendors: [],
       statements: [],
+      notices: [],
+      messages: [],
     };
   }
-  return state;
+  return ws;
 }
 
-async function simulateNetwork(ms = 240, allowFail = true): Promise<void> {
+function findTenantWorkspace(token: string): { orgId: string; ws: LolwapaState; tenant: Tenant } | null {
+  for (const [orgId, ws] of Object.entries(platform.workspaces)) {
+    const tenant = ws.tenants.find((t) => t.portalToken === token);
+    if (tenant) return { orgId, ws, tenant };
+  }
+  return null;
+}
+
+function findVendorWorkspace(token: string): { orgId: string; ws: LolwapaState; vendor: Vendor } | null {
+  for (const [orgId, ws] of Object.entries(platform.workspaces)) {
+    const vendor = ws.vendors.find((v) => v.portalToken === token);
+    if (vendor) return { orgId, ws, vendor };
+  }
+  return null;
+}
+
+async function simulateNetwork(ms = 200, allowFail = true): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
   if (allowFail && qaConfig.simulateError) {
-    throw new Error('Server rejected request (simulated network error). Turn off Error Simulation in QA tools or try again.');
+    throw new Error(
+      'Server rejected request (simulated network error). Turn off Error Simulation in QA tools or try again.'
+    );
   }
 }
 
@@ -1016,12 +1225,13 @@ function generateId(prefix: string): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
 }
 
-// Build a valid minimal PDF binary for statement & receipt downloads
+// Build a valid minimal PDF binary for statements, receipts, lease agreements & house rules
 function buildSimplePdfBlob(title: string, lines: string[]): Blob {
-  const escapePdf = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const escapePdf = (s: string) =>
+    s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
   const textCommands = [
     'BT',
-    '/F1 16 Tf',
+    '/F1 15 Tf',
     '50 770 Td',
     `(${escapePdf(title)}) Tj`,
     '/F1 10 Tf',
@@ -1036,7 +1246,9 @@ function buildSimplePdfBlob(title: string, lines: string[]): Blob {
   objects.push(
     '3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >> endobj'
   );
-  objects.push(`4 0 obj << /Length ${textCommands.length} >> stream\n${textCommands}\nendstream endobj`);
+  objects.push(
+    `4 0 obj << /Length ${textCommands.length} >> stream\n${textCommands}\nendstream endobj`
+  );
   objects.push('5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> endobj');
 
   let pdf = '%PDF-1.4\n';
@@ -1054,6 +1266,17 @@ function buildSimplePdfBlob(title: string, lines: string[]): Blob {
   return new Blob([pdf], { type: 'application/pdf' });
 }
 
+function triggerDownload(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
 export const lolwapaApi = {
   subscribe(fn: () => void): () => void {
     listeners.add(fn);
@@ -1062,6 +1285,21 @@ export const lolwapaApi = {
 
   getSnapshot(): LolwapaState {
     return getEffectiveState();
+  },
+
+  getOrganizationsList(): Organization[] {
+    return Object.values(platform.workspaces).map((ws) => ws.settings.org);
+  },
+
+  getActiveOrgId(): string {
+    return platform.activeOrgId;
+  },
+
+  switchActiveOrganization(orgId: string): Organization {
+    const ws = platform.workspaces[orgId];
+    if (!ws) throw new Error('Organization workspace not found.');
+    savePlatform({ ...platform, activeOrgId: orgId });
+    return ws.settings.org;
   },
 
   getQaConfig(): QaConfig {
@@ -1075,12 +1313,205 @@ export const lolwapaApi = {
 
   resetDemoData(): void {
     qaConfig = { simulateError: false, emptyMode: false };
-    saveState(createInitialSeed());
+    savePlatform(createInitialPlatformSeed());
+  },
+
+  // --- SUPER ADMIN MULTI-TENANT CONSOLE ---
+  async getSuperAdminOverview(): Promise<SuperAdminOverview> {
+    await simulateNetwork(180, false);
+    const curMonth = getCurrentMonthKey();
+
+    const organizations: TenantOrganizationSummary[] = Object.values(platform.workspaces).map(
+      (ws) => {
+        const monthInvs = ws.invoices.filter((i) => i.month === curMonth);
+        const monthlyGmv = monthInvs.reduce((acc, i) => acc + i.amountPaid, 0);
+        const openTicketsCount = ws.tickets.filter(
+          (t) => t.status !== 'resolved' && t.status !== 'closed'
+        ).length;
+
+        return {
+          ...ws.settings.org,
+          propertiesCount: ws.properties.length,
+          unitsUsed: ws.units.length,
+          activeTenantsCount: ws.tenants.filter((t) => t.status !== 'past').length,
+          monthlyGmv,
+          openTicketsCount,
+        };
+      }
+    );
+
+    return {
+      activeOrgId: platform.activeOrgId,
+      totalOrgs: organizations.length,
+      activeOrgs: organizations.filter((o) => o.status === 'active').length,
+      totalUnits: organizations.reduce((acc, o) => acc + o.unitsUsed, 0),
+      totalProperties: organizations.reduce((acc, o) => acc + o.propertiesCount, 0),
+      monthlyPlatformGmv: organizations.reduce((acc, o) => acc + o.monthlyGmv, 0),
+      platformFeeRate: platform.platformFeeRate,
+      organizations,
+      auditLog: platform.auditLog,
+    };
+  },
+
+  async createOrganization(input: {
+    name: string;
+    slug: string;
+    customDomain?: string;
+    currency: CurrencyCode;
+    timezone: string;
+    brandColor: string;
+    plan: SubscriptionPlan;
+    unitQuota: number;
+    adminEmail: string;
+    enabledPaymentRails: DiscHubLocalRail[];
+  }): Promise<Organization> {
+    await simulateNetwork(280);
+    const slugClean = input.slug.trim().toLowerCase();
+    const existing = Object.values(platform.workspaces).find(
+      (ws) => ws.settings.org.slug === slugClean
+    );
+    if (existing) {
+      throw new Error(`Subdomain "${slugClean}.lolwapa.app" is already taken. Choose another slug.`);
+    }
+
+    const orgId = generateId('org');
+    const org: Organization = {
+      id: orgId,
+      name: input.name.trim(),
+      slug: slugClean,
+      customDomain: input.customDomain?.trim() || `${slugClean}.lolwapa.app`,
+      timezone: input.timezone,
+      currency: input.currency,
+      brandColor: input.brandColor,
+      plan: input.plan,
+      status: 'active',
+      unitQuota: input.unitQuota,
+      adminEmail: input.adminEmail.trim(),
+      dischubMerchantId: `DH-${input.currency.slice(0, 2)}-${Math.floor(10000 + Math.random() * 89999)}`,
+      enabledPaymentRails:
+        input.enabledPaymentRails.length > 0 ? input.enabledPaymentRails : [...ALL_DISCHUB_RAILS],
+      createdAt: new Date().toISOString(),
+    };
+
+    const newWorkspace: LolwapaState = {
+      settings: {
+        org,
+        reminders: defaultReminders(),
+        slas: defaultSlas(),
+        team: [
+          {
+            id: generateId('tm'),
+            name: `${org.name} Admin`,
+            email: org.adminEmail,
+            role: 'owner',
+            status: 'active',
+            invitedAt: new Date().toISOString(),
+          },
+        ],
+      },
+      properties: [],
+      units: [],
+      leases: [],
+      tenants: [],
+      invoices: [],
+      tickets: [],
+      vendors: [],
+      statements: [],
+      notices: [],
+      messages: [],
+    };
+
+    const auditEvent: PlatformAuditEvent = {
+      id: generateId('aud'),
+      timestamp: new Date().toISOString(),
+      actor: 'Super Admin',
+      action: `Provisioned multi-tenant workspace (${org.slug}.lolwapa.app) on ${org.plan} plan with ${org.enabledPaymentRails.length} DiscHub rails`,
+      targetOrgName: org.name,
+      category: 'provisioning',
+    };
+
+    savePlatform({
+      ...platform,
+      workspaces: {
+        ...platform.workspaces,
+        [orgId]: newWorkspace,
+      },
+      auditLog: [auditEvent, ...platform.auditLog],
+    });
+
+    return org;
+  },
+
+  async updateOrganizationAdmin(
+    orgId: string,
+    patch: Partial<{
+      plan: SubscriptionPlan;
+      status: OrgStatus;
+      unitQuota: number;
+      brandColor: string;
+      customDomain: string;
+      enabledPaymentRails: DiscHubLocalRail[];
+    }>
+  ): Promise<Organization> {
+    await simulateNetwork(220);
+    const ws = platform.workspaces[orgId];
+    if (!ws) throw new Error('Organization workspace not found.');
+    const updatedOrg: Organization = { ...ws.settings.org, ...patch };
+    const summaryParts: string[] = [];
+    if (patch.status) summaryParts.push(`status -> ${patch.status}`);
+    if (patch.plan) summaryParts.push(`plan -> ${patch.plan}`);
+    if (patch.unitQuota) summaryParts.push(`quota -> ${patch.unitQuota} units`);
+    if (patch.enabledPaymentRails)
+      summaryParts.push(`${patch.enabledPaymentRails.length} DiscHub rails active`);
+
+    const auditEvent: PlatformAuditEvent = {
+      id: generateId('aud'),
+      timestamp: new Date().toISOString(),
+      actor: 'Super Admin',
+      action: `Updated organization configuration (${summaryParts.join(', ') || 'branding'})`,
+      targetOrgName: updatedOrg.name,
+      category: patch.enabledPaymentRails ? 'gateway' : patch.status ? 'security' : 'billing',
+    };
+
+    savePlatform({
+      ...platform,
+      workspaces: {
+        ...platform.workspaces,
+        [orgId]: {
+          ...ws,
+          settings: {
+            ...ws.settings,
+            org: updatedOrg,
+          },
+        },
+      },
+      auditLog: [auditEvent, ...platform.auditLog],
+    });
+
+    return updatedOrg;
+  },
+
+  async updatePlatformFeeRate(rate: number): Promise<number> {
+    await simulateNetwork(180);
+    const auditEvent: PlatformAuditEvent = {
+      id: generateId('aud'),
+      timestamp: new Date().toISOString(),
+      actor: 'Super Admin',
+      action: `Updated global DiscHub settlement fee rate to ${rate.toFixed(2)}%`,
+      targetOrgName: 'All Organizations',
+      category: 'gateway',
+    };
+    savePlatform({
+      ...platform,
+      platformFeeRate: rate,
+      auditLog: [auditEvent, ...platform.auditLog],
+    });
+    return rate;
   },
 
   // --- DASHBOARD ---
   async getDashboardSummary(): Promise<DashboardSummary> {
-    await simulateNetwork(220, false);
+    await simulateNetwork(180, false);
     const s = getEffectiveState();
     const curMonth = getCurrentMonthKey();
 
@@ -1103,11 +1534,12 @@ export const lolwapaApi = {
       openTicketsByUrgency[t.urgency] += 1;
     });
 
-    // Cash collected last 7 days
     const sevenDaysMs = 7 * 86400000;
     const now = Date.now();
     const allPayments = s.invoices.flatMap((i) => i.payments);
-    const recentPayments = allPayments.filter((p) => now - new Date(p.paidAt).getTime() <= sevenDaysMs);
+    const recentPayments = allPayments.filter(
+      (p) => now - new Date(p.paidAt).getTime() <= sevenDaysMs
+    );
     const cashCollectedLast7d = recentPayments.reduce((acc, p) => acc + p.amount, 0);
 
     const cashCollected7dDaily: { day: string; amount: number }[] = [];
@@ -1121,9 +1553,11 @@ export const lolwapaApi = {
       cashCollected7dDaily.push({ day: dayLabel, amount: sum });
     }
 
-    // Ageing buckets for unpaid balances
     const unpaidInvoices = s.invoices.filter(
-      (i) => i.status === 'overdue' || i.status === 'partial' || (i.status === 'due' && getDaysOverdue(i.dueDate) > 0)
+      (i) =>
+        i.status === 'overdue' ||
+        i.status === 'partial' ||
+        (i.status === 'due' && getDaysOverdue(i.dueDate) > 0)
     );
     const buckets: Record<'0_7' | '8_30' | '31_plus', AgeingBucket> = {
       '0_7': { key: '0_7', label: '0–7 days', count: 0, total: 0 },
@@ -1169,7 +1603,7 @@ export const lolwapaApi = {
 
   // --- PROPERTIES & UNITS ---
   async listProperties(): Promise<{ properties: Property[]; units: Unit[]; tickets: Ticket[] }> {
-    await simulateNetwork(200, false);
+    await simulateNetwork(160, false);
     const s = getEffectiveState();
     return { properties: s.properties, units: s.units, tickets: s.tickets };
   },
@@ -1180,7 +1614,7 @@ export const lolwapaApi = {
     tenants: Tenant[];
     tickets: Ticket[];
   }> {
-    await simulateNetwork(180, false);
+    await simulateNetwork(160, false);
     const s = getEffectiveState();
     const property = s.properties.find((p) => p.id === id) ?? null;
     return {
@@ -1199,20 +1633,19 @@ export const lolwapaApi = {
     initialUnits: number;
     defaultRent: number;
   }): Promise<Property> {
-    await simulateNetwork(260);
+    await simulateNetwork(240);
     if (qaConfig.emptyMode) {
       qaConfig = { ...qaConfig, emptyMode: false };
-      saveState({
-        ...state,
+      updateActiveWorkspace((ws) => ({
+        ...ws,
         properties: [],
         units: [],
         leases: [],
         tenants: [],
         invoices: [],
         tickets: [],
-        vendors: state.vendors,
         statements: [],
-      });
+      }));
     }
     const prop: Property = {
       id: generateId('prop'),
@@ -1230,18 +1663,22 @@ export const lolwapaApi = {
       monthlyRent: input.defaultRent,
       status: 'vacant',
     }));
-    saveState({
-      ...state,
-      properties: [prop, ...state.properties],
-      units: [...newUnits, ...state.units],
-    });
+    updateActiveWorkspace((ws) => ({
+      ...ws,
+      properties: [prop, ...ws.properties],
+      units: [...newUnits, ...ws.units],
+    }));
     return prop;
   },
 
-  async updateUnit(unitId: string, patch: { label: string; monthlyRent: number; status: UnitStatus; bedrooms: number }): Promise<Unit> {
-    await simulateNetwork(220);
+  async updateUnit(
+    unitId: string,
+    patch: { label: string; monthlyRent: number; status: UnitStatus; bedrooms: number }
+  ): Promise<Unit> {
+    await simulateNetwork(200);
+    const ws = getActiveWorkspace();
     let updated: Unit | null = null;
-    const units = state.units.map((u) => {
+    const units = ws.units.map((u) => {
       if (u.id === unitId) {
         updated = { ...u, ...patch };
         return updated;
@@ -1249,7 +1686,7 @@ export const lolwapaApi = {
       return u;
     });
     if (!updated) throw new Error('Unit not found. Refresh the page and try again.');
-    saveState({ ...state, units });
+    updateActiveWorkspace((cur) => ({ ...cur, units }));
     return updated;
   },
 
@@ -1264,7 +1701,7 @@ export const lolwapaApi = {
     monthlyRent: number;
     depositAmount: number;
   }): Promise<{ lease: Lease; tenant: Tenant }> {
-    await simulateNetwork(280);
+    await simulateNetwork(240);
     const tenant: Tenant = {
       id: generateId('ten'),
       fullName: input.tenantName.trim(),
@@ -1289,17 +1726,21 @@ export const lolwapaApi = {
       depositAmount: input.depositAmount,
       status: 'active',
     };
-    const units = state.units.map((u) =>
-      u.id === input.unitId
-        ? { ...u, status: 'occupied' as UnitStatus, currentTenantId: tenant.id, monthlyRent: input.monthlyRent }
-        : u
-    );
-    saveState({
-      ...state,
-      units,
-      tenants: [tenant, ...state.tenants],
-      leases: [lease, ...state.leases],
-    });
+    updateActiveWorkspace((ws) => ({
+      ...ws,
+      units: ws.units.map((u) =>
+        u.id === input.unitId
+          ? {
+              ...u,
+              status: 'occupied' as UnitStatus,
+              currentTenantId: tenant.id,
+              monthlyRent: input.monthlyRent,
+            }
+          : u
+      ),
+      tenants: [tenant, ...ws.tenants],
+      leases: [lease, ...ws.leases],
+    }));
     return { lease, tenant };
   },
 
@@ -1312,7 +1753,7 @@ export const lolwapaApi = {
     invoices: RentInvoice[];
     tickets: Ticket[];
   }> {
-    await simulateNetwork(200, false);
+    await simulateNetwork(160, false);
     const s = getEffectiveState();
     return {
       tenants: s.tenants,
@@ -1398,24 +1839,27 @@ export const lolwapaApi = {
     });
   },
 
-  async commitCsvImport(rows: CsvImportRow[]): Promise<{ imported: number; overwritten: number; skipped: number }> {
-    await simulateNetwork(320);
+  async commitCsvImport(
+    rows: CsvImportRow[]
+  ): Promise<{ imported: number; overwritten: number; skipped: number }> {
+    await simulateNetwork(280);
+    const ws = getActiveWorkspace();
     let imported = 0;
     let overwritten = 0;
     let skipped = 0;
 
-    let nextTenants = [...state.tenants];
-    let nextUnits = [...state.units];
-    let nextLeases = [...state.leases];
+    let nextTenants = [...ws.tenants];
+    let nextUnits = [...ws.units];
+    let nextLeases = [...ws.leases];
 
     for (const row of rows) {
       if (row.resolution === 'skip') {
         skipped += 1;
         continue;
       }
-      const prop = state.properties.find(
-        (p) => p.name.toLowerCase() === row.propertyName.toLowerCase()
-      ) ?? state.properties[0];
+      const prop =
+        ws.properties.find((p) => p.name.toLowerCase() === row.propertyName.toLowerCase()) ??
+        ws.properties[0];
       if (!prop) {
         skipped += 1;
         continue;
@@ -1498,17 +1942,17 @@ export const lolwapaApi = {
       imported += 1;
     }
 
-    saveState({
-      ...state,
+    updateActiveWorkspace((cur) => ({
+      ...cur,
       tenants: nextTenants,
       units: nextUnits,
       leases: nextLeases,
-    });
+    }));
     return { imported, overwritten, skipped };
   },
 
   async sendBulkRentLinks(tenantIds: string[]): Promise<{ sentCount: number }> {
-    await simulateNetwork(240);
+    await simulateNetwork(220);
     return { sentCount: tenantIds.length };
   },
 
@@ -1519,7 +1963,7 @@ export const lolwapaApi = {
     units: Unit[];
     properties: Property[];
   }> {
-    await simulateNetwork(200, false);
+    await simulateNetwork(160, false);
     const s = getEffectiveState();
     return {
       invoices: s.invoices.filter((i) => i.month === month),
@@ -1534,9 +1978,10 @@ export const lolwapaApi = {
     skippedExisting: number;
     createdInvoices: RentInvoice[];
   }> {
-    await simulateNetwork(300);
-    const activeTenants = state.tenants.filter((t) => t.status !== 'past');
-    const existingForMonth = state.invoices.filter((i) => i.month === month);
+    await simulateNetwork(260);
+    const ws = getActiveWorkspace();
+    const activeTenants = ws.tenants.filter((t) => t.status !== 'past');
+    const existingForMonth = ws.invoices.filter((i) => i.month === month);
     const existingTenantIds = new Set(existingForMonth.map((i) => i.tenantId));
 
     const createdInvoices: RentInvoice[] = [];
@@ -1559,10 +2004,10 @@ export const lolwapaApi = {
     }
 
     if (createdInvoices.length > 0) {
-      saveState({
-        ...state,
-        invoices: [...createdInvoices, ...state.invoices],
-      });
+      updateActiveWorkspace((cur) => ({
+        ...cur,
+        invoices: [...createdInvoices, ...cur.invoices],
+      }));
     }
 
     return {
@@ -1574,11 +2019,16 @@ export const lolwapaApi = {
 
   async recordPayment(
     invoiceId: string,
-    input: { amount: number; method: PaymentMethod; reference: string; proofUrl?: string }
+    input: { amount: number; method: PaymentMethod; reference: string; proofUrl?: string },
+    targetOrgId?: string
   ): Promise<RentInvoice> {
-    await simulateNetwork(260);
+    await simulateNetwork(220);
+    const orgId = targetOrgId ?? platform.activeOrgId;
+    const ws = platform.workspaces[orgId];
+    if (!ws) throw new Error('Workspace not found.');
+
     let updated: RentInvoice | null = null;
-    const invoices = state.invoices.map((inv) => {
+    const invoices = ws.invoices.map((inv) => {
       if (inv.id !== invoiceId) return inv;
       const payment: Payment = {
         id: generateId('pay'),
@@ -1590,6 +2040,7 @@ export const lolwapaApi = {
         paidAt: new Date().toISOString(),
         proofUrl: input.proofUrl,
         receiptNumber: `RCP-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+        gateway: ALL_DISCHUB_RAILS.includes(input.method as DiscHubLocalRail) ? 'dischub' : 'manual',
       };
       const newPaid = inv.amountPaid + input.amount;
       let status: RentInvoiceStatus = inv.status;
@@ -1607,33 +2058,35 @@ export const lolwapaApi = {
       return updated;
     });
     if (!updated) throw new Error('Invoice not found. Refresh the rent table and try again.');
-    saveState({ ...state, invoices });
+    updateWorkspaceById(orgId, (cur) => ({ ...cur, invoices }));
     return updated;
   },
 
   async sendRentReminder(invoiceId: string): Promise<RentInvoice> {
-    await simulateNetwork(200);
+    await simulateNetwork(180);
+    const ws = getActiveWorkspace();
     let updated: RentInvoice | null = null;
-    const invoices = state.invoices.map((inv) => {
+    const invoices = ws.invoices.map((inv) => {
       if (inv.id !== invoiceId) return inv;
       updated = { ...inv, lastReminderSentAt: new Date().toISOString() };
       return updated;
     });
     if (!updated) throw new Error('Invoice could not be found.');
-    saveState({ ...state, invoices });
+    updateActiveWorkspace((cur) => ({ ...cur, invoices }));
     return updated;
   },
 
   async waiveInvoice(invoiceId: string, reason: string): Promise<RentInvoice> {
-    await simulateNetwork(240);
+    await simulateNetwork(200);
+    const ws = getActiveWorkspace();
     let updated: RentInvoice | null = null;
-    const invoices = state.invoices.map((inv) => {
+    const invoices = ws.invoices.map((inv) => {
       if (inv.id !== invoiceId) return inv;
       updated = { ...inv, status: 'waived', waivedReason: reason.trim() || 'Waived by manager' };
       return updated;
     });
     if (!updated) throw new Error('Invoice could not be found.');
-    saveState({ ...state, invoices });
+    updateActiveWorkspace((cur) => ({ ...cur, invoices }));
     return updated;
   },
 
@@ -1645,7 +2098,7 @@ export const lolwapaApi = {
     tenants: Tenant[];
     vendors: Vendor[];
   }> {
-    await simulateNetwork(200, false);
+    await simulateNetwork(160, false);
     const s = getEffectiveState();
     return {
       tickets: s.tickets,
@@ -1666,12 +2119,13 @@ export const lolwapaApi = {
     vendorId?: string;
     photos?: string[];
   }): Promise<Ticket> {
-    await simulateNetwork(250);
-    const slaCfg = state.settings.slas.find((s) => s.urgency === input.urgency);
+    await simulateNetwork(220);
+    const ws = getActiveWorkspace();
+    const slaCfg = ws.settings.slas.find((s) => s.urgency === input.urgency);
     const resHours = slaCfg?.resolutionHours ?? 48;
-    const unit = state.units.find((u) => u.id === input.unitId);
+    const unit = ws.units.find((u) => u.id === input.unitId);
     const ticketId = generateId('tkt');
-    const codeNum = 1047 + state.tickets.length;
+    const codeNum = 1047 + ws.tickets.length;
     const ticket: Ticket = {
       id: ticketId,
       code: `LWP-${codeNum}`,
@@ -1691,7 +2145,7 @@ export const lolwapaApi = {
         {
           id: generateId('ev'),
           ticketId,
-          actorName: state.settings.team[0]?.name ?? 'Property Manager',
+          actorName: ws.settings.team[0]?.name ?? 'Property Manager',
           actorRole: 'manager',
           type: 'created',
           message: 'Ticket opened from operations dashboard.',
@@ -1699,19 +2153,20 @@ export const lolwapaApi = {
         },
       ],
     };
-    saveState({ ...state, tickets: [ticket, ...state.tickets] });
+    updateActiveWorkspace((cur) => ({ ...cur, tickets: [ticket, ...cur.tickets] }));
     return ticket;
   },
 
   async updateTicketStatus(ticketId: string, status: TicketStatus): Promise<Ticket> {
-    await simulateNetwork(220);
+    await simulateNetwork(180);
+    const ws = getActiveWorkspace();
     let updated: Ticket | null = null;
-    const tickets = state.tickets.map((t) => {
+    const tickets = ws.tickets.map((t) => {
       if (t.id !== ticketId) return t;
       const event = {
         id: generateId('ev'),
         ticketId: t.id,
-        actorName: state.settings.team[1]?.name ?? 'Manager',
+        actorName: ws.settings.team[1]?.name ?? ws.settings.team[0]?.name ?? 'Manager',
         actorRole: 'manager' as const,
         type: 'status_changed' as const,
         message: `Status moved from ${t.status.replace('_', ' ')} to ${status.replace('_', ' ')}.`,
@@ -1726,22 +2181,23 @@ export const lolwapaApi = {
       return updated;
     });
     if (!updated) throw new Error('Ticket not found.');
-    saveState({ ...state, tickets });
+    updateActiveWorkspace((cur) => ({ ...cur, tickets }));
     return updated;
   },
 
   async assignTicketVendor(ticketId: string, vendorId: string | undefined): Promise<Ticket> {
-    await simulateNetwork(220);
-    const vendor = state.vendors.find((v) => v.id === vendorId);
+    await simulateNetwork(180);
+    const ws = getActiveWorkspace();
+    const vendor = ws.vendors.find((v) => v.id === vendorId);
     let updated: Ticket | null = null;
-    const tickets = state.tickets.map((t) => {
+    const tickets = ws.tickets.map((t) => {
       if (t.id !== ticketId) return t;
       const nextStatus: TicketStatus =
         vendorId && (t.status === 'new' || t.status === 'triaged') ? 'assigned' : t.status;
       const event = {
         id: generateId('ev'),
         ticketId: t.id,
-        actorName: state.settings.team[1]?.name ?? 'Manager',
+        actorName: ws.settings.team[1]?.name ?? ws.settings.team[0]?.name ?? 'Manager',
         actorRole: 'manager' as const,
         type: 'vendor_assigned' as const,
         message: vendor
@@ -1758,19 +2214,20 @@ export const lolwapaApi = {
       return updated;
     });
     if (!updated) throw new Error('Ticket not found.');
-    saveState({ ...state, tickets });
+    updateActiveWorkspace((cur) => ({ ...cur, tickets }));
     return updated;
   },
 
   async addTicketNote(ticketId: string, note: string): Promise<Ticket> {
-    await simulateNetwork(200);
+    await simulateNetwork(180);
+    const ws = getActiveWorkspace();
     let updated: Ticket | null = null;
-    const tickets = state.tickets.map((t) => {
+    const tickets = ws.tickets.map((t) => {
       if (t.id !== ticketId) return t;
       const event = {
         id: generateId('ev'),
         ticketId: t.id,
-        actorName: state.settings.team[1]?.name ?? 'Manager',
+        actorName: ws.settings.team[1]?.name ?? ws.settings.team[0]?.name ?? 'Manager',
         actorRole: 'manager' as const,
         type: 'note' as const,
         message: note.trim(),
@@ -1780,13 +2237,13 @@ export const lolwapaApi = {
       return updated;
     });
     if (!updated) throw new Error('Ticket not found.');
-    saveState({ ...state, tickets });
+    updateActiveWorkspace((cur) => ({ ...cur, tickets }));
     return updated;
   },
 
   // --- VENDORS ---
   async listVendors(): Promise<{ vendors: Vendor[]; tickets: Ticket[] }> {
-    await simulateNetwork(180, false);
+    await simulateNetwork(160, false);
     const s = getEffectiveState();
     return { vendors: s.vendors, tickets: s.tickets };
   },
@@ -1799,16 +2256,17 @@ export const lolwapaApi = {
     phone: string;
     email: string;
   }): Promise<Vendor> {
-    await simulateNetwork(240);
+    await simulateNetwork(200);
+    const ws = getActiveWorkspace();
     if (input.id) {
       let updated: Vendor | null = null;
-      const vendors = state.vendors.map((v) => {
+      const vendors = ws.vendors.map((v) => {
         if (v.id !== input.id) return v;
         updated = { ...v, ...input };
         return updated;
       });
       if (!updated) throw new Error('Vendor not found.');
-      saveState({ ...state, vendors });
+      updateActiveWorkspace((cur) => ({ ...cur, vendors }));
       return updated;
     }
     const vendor: Vendor = {
@@ -1820,13 +2278,14 @@ export const lolwapaApi = {
       email: input.email.trim(),
       portalToken: `vtok_${Math.random().toString(36).slice(2, 10)}`,
     };
-    saveState({ ...state, vendors: [vendor, ...state.vendors] });
+    updateActiveWorkspace((cur) => ({ ...cur, vendors: [vendor, ...cur.vendors] }));
     return vendor;
   },
 
   async sendVendorLink(vendorId: string): Promise<{ portalUrl: string; vendorName: string }> {
-    await simulateNetwork(200);
-    const v = state.vendors.find((x) => x.id === vendorId);
+    await simulateNetwork(180);
+    const ws = getActiveWorkspace();
+    const v = ws.vendors.find((x) => x.id === vendorId);
     if (!v) throw new Error('Vendor not found.');
     return {
       portalUrl: `${window.location.origin}/v/${v.portalToken}`,
@@ -1836,23 +2295,22 @@ export const lolwapaApi = {
 
   // --- STATEMENTS ---
   async listStatements(month: string): Promise<OwnerStatement[]> {
-    await simulateNetwork(200, false);
+    await simulateNetwork(160, false);
     const s = getEffectiveState();
     return s.statements.filter((st) => st.month === month);
   },
 
   async generateStatements(month: string): Promise<OwnerStatement[]> {
-    await simulateNetwork(320);
-    const currency = state.settings.org.currency;
-    void currency;
-    const generated: OwnerStatement[] = state.properties.map((prop) => {
-      const propUnits = state.units.filter((u) => u.propertyId === prop.id);
-      const propInvoices = state.invoices.filter((i) => i.propertyId === prop.id && i.month === month);
+    await simulateNetwork(280);
+    const ws = getActiveWorkspace();
+    const generated: OwnerStatement[] = ws.properties.map((prop) => {
+      const propUnits = ws.units.filter((u) => u.propertyId === prop.id);
+      const propInvoices = ws.invoices.filter((i) => i.propertyId === prop.id && i.month === month);
       const collected = propInvoices.reduce((acc, i) => acc + i.amountPaid, 0);
       const outstanding = propInvoices
         .filter((i) => i.status !== 'waived')
         .reduce((acc, i) => acc + Math.max(0, i.amountDue - i.amountPaid), 0);
-      const maintenanceSpend = state.tickets
+      const maintenanceSpend = ws.tickets
         .filter((t) => t.propertyId === prop.id && t.costAmount)
         .reduce((acc, t) => acc + (t.costAmount ?? 0), 0);
       const managementFee = Math.round(collected * 0.1);
@@ -1873,15 +2331,16 @@ export const lolwapaApi = {
       };
     });
 
-    const otherMonths = state.statements.filter((st) => st.month !== month);
-    saveState({ ...state, statements: [...generated, ...otherMonths] });
+    const otherMonths = ws.statements.filter((st) => st.month !== month);
+    updateActiveWorkspace((cur) => ({ ...cur, statements: [...generated, ...otherMonths] }));
     return generated;
   },
 
   downloadStatementPdf(statement: OwnerStatement): void {
-    const cur = state.settings.org.currency;
+    const ws = getActiveWorkspace();
+    const cur = ws.settings.org.currency;
     const blob = buildSimplePdfBlob(
-      `${state.settings.org.name} — Owner Statement (${formatMonthLabel(statement.month)})`,
+      `${ws.settings.org.name} — Owner Statement (${formatMonthLabel(statement.month)})`,
       [
         `Property: ${statement.propertyName}`,
         `Owner: ${statement.ownerName}`,
@@ -1896,14 +2355,10 @@ export const lolwapaApi = {
         `Net Payable to Owner:       ${formatCurrency(statement.netPayable, cur)}`,
       ]
     );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `statement-${statement.propertyName.toLowerCase().replace(/\s+/g, '-')}-${statement.month}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    triggerDownload(
+      blob,
+      `statement-${statement.propertyName.toLowerCase().replace(/\s+/g, '-')}-${statement.month}.pdf`
+    );
   },
 
   downloadReceiptPdf(receipt: {
@@ -1916,63 +2371,111 @@ export const lolwapaApi = {
     tenantName: string;
     unitLabel: string;
     propertyName: string;
+    currency?: CurrencyCode;
+    orgName?: string;
   }): void {
-    const cur = state.settings.org.currency;
-    const blob = buildSimplePdfBlob(
-      `${state.settings.org.name} — Official Rent Receipt`,
-      [
-        `Receipt Number: ${receipt.receiptNumber}`,
-        `Date Paid: ${formatShortDate(receipt.paidAt)}`,
-        `Tenant: ${receipt.tenantName}`,
-        `Property / Unit: ${receipt.propertyName} — ${receipt.unitLabel}`,
-        `Billing Period: ${formatMonthLabel(receipt.month)}`,
-        '------------------------------------------------------------',
-        `Amount Paid: ${formatCurrency(receipt.amount, cur)}`,
-        `Payment Method: ${receipt.method.replace('_', ' ')}`,
-        `Reference: ${receipt.reference}`,
-        '------------------------------------------------------------',
-        'Thank you for your payment. Retained for your records.',
-      ]
+    const ws = getActiveWorkspace();
+    const cur = receipt.currency ?? ws.settings.org.currency;
+    const orgName = receipt.orgName ?? ws.settings.org.name;
+    const blob = buildSimplePdfBlob(`${orgName} — Official Rent Receipt (DiscHub Verified)`, [
+      `Receipt Number: ${receipt.receiptNumber}`,
+      `Date Paid: ${formatShortDate(receipt.paidAt)}`,
+      `Tenant: ${receipt.tenantName}`,
+      `Property / Unit: ${receipt.propertyName} — ${receipt.unitLabel}`,
+      `Billing Period: ${formatMonthLabel(receipt.month)}`,
+      '------------------------------------------------------------',
+      `Amount Paid: ${formatCurrency(receipt.amount, cur)}`,
+      `Payment Method: ${receipt.method.replace(/_/g, ' ')}`,
+      `DiscHub Reference: ${receipt.reference}`,
+      '------------------------------------------------------------',
+      'Thank you for your payment. Retained for your records.',
+    ]);
+    triggerDownload(blob, `${receipt.receiptNumber}.pdf`);
+  },
+
+  downloadLeaseAgreementPdf(input: {
+    orgName: string;
+    tenantName: string;
+    propertyName: string;
+    propertyAddress: string;
+    unitLabel: string;
+    startDate: string;
+    endDate: string;
+    monthlyRent: number;
+    depositAmount: number;
+    currency: CurrencyCode;
+  }): void {
+    const blob = buildSimplePdfBlob(`${input.orgName} — Residential Lease Summary`, [
+      `Tenant: ${input.tenantName}`,
+      `Premises: ${input.propertyName} — ${input.unitLabel}`,
+      `Address: ${input.propertyAddress}`,
+      '------------------------------------------------------------',
+      `Lease Term: ${formatShortDate(input.startDate)} to ${formatShortDate(input.endDate)}`,
+      `Monthly Rent: ${formatCurrency(input.monthlyRent, input.currency)} (Due 1st of month)`,
+      `Security Deposit Held in Trust: ${formatCurrency(input.depositAmount, input.currency)}`,
+      '------------------------------------------------------------',
+      'Payment Gateway: DiscHub Local Payments (Orange Money, MyZaka, Smega, EFT, Card)',
+      'Managed on Lolwapa Property Operations Platform.',
+    ]);
+    triggerDownload(
+      blob,
+      `lease-${input.unitLabel.toLowerCase().replace(/\s+/g, '-')}-${input.tenantName.toLowerCase().replace(/\s+/g, '-')}.pdf`
     );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${receipt.receiptNumber}.pdf`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  },
+
+  downloadHouseRulesPdf(input: { orgName: string; propertyName: string }): void {
+    const blob = buildSimplePdfBlob(`${input.propertyName} — Resident Handbook & House Rules`, [
+      `Managed by: ${input.orgName}`,
+      '------------------------------------------------------------',
+      '1. Quiet Hours: 22:00 to 06:00 Monday through Sunday.',
+      '2. Visitor Access: Register guests via the gate intercom; do not share master PIN.',
+      '3. Maintenance: Log all non-emergency repairs via your Lolwapa Tenant Portal with photos.',
+      '4. Emergency Repairs: Call the 24/7 duty desk immediately for electrical or burst pipe faults.',
+      '5. Refuse Collection: Place sealed bins at the courtyard bay by 07:00 Tuesday & Friday.',
+      '6. Rent Settlement: Pay zero-surcharge via DiscHub before the 5th to avoid arrears notices.',
+    ]);
+    triggerDownload(
+      blob,
+      `house-rules-${input.propertyName.toLowerCase().replace(/\s+/g, '-')}.pdf`
+    );
   },
 
   // --- SETTINGS ---
   async getSettings(): Promise<OrgSettings> {
-    await simulateNetwork(180, false);
-    return state.settings;
+    await simulateNetwork(160, false);
+    return getActiveWorkspace().settings;
   },
 
   async updateOrg(org: Organization): Promise<OrgSettings> {
-    await simulateNetwork(240);
-    const next = { ...state.settings, org };
-    saveState({ ...state, settings: next });
+    await simulateNetwork(200);
+    const ws = getActiveWorkspace();
+    const next = { ...ws.settings, org };
+    updateActiveWorkspace((cur) => ({ ...cur, settings: next }));
     return next;
   },
 
   async updateReminders(reminders: ReminderRule[]): Promise<OrgSettings> {
-    await simulateNetwork(240);
-    const next = { ...state.settings, reminders };
-    saveState({ ...state, settings: next });
+    await simulateNetwork(200);
+    const ws = getActiveWorkspace();
+    const next = { ...ws.settings, reminders };
+    updateActiveWorkspace((cur) => ({ ...cur, settings: next }));
     return next;
   },
 
   async updateSlas(slas: SlaConfig[]): Promise<OrgSettings> {
-    await simulateNetwork(240);
-    const next = { ...state.settings, slas };
-    saveState({ ...state, settings: next });
+    await simulateNetwork(200);
+    const ws = getActiveWorkspace();
+    const next = { ...ws.settings, slas };
+    updateActiveWorkspace((cur) => ({ ...cur, settings: next }));
     return next;
   },
 
-  async inviteTeamMember(input: { name: string; email: string; role: TeamRole }): Promise<TeamMember> {
-    await simulateNetwork(260);
+  async inviteTeamMember(input: {
+    name: string;
+    email: string;
+    role: TeamRole;
+  }): Promise<TeamMember> {
+    await simulateNetwork(220);
     const member: TeamMember = {
       id: generateId('tm'),
       name: input.name.trim(),
@@ -1981,46 +2484,52 @@ export const lolwapaApi = {
       status: 'invited',
       invitedAt: new Date().toISOString(),
     };
-    saveState({
-      ...state,
+    updateActiveWorkspace((cur) => ({
+      ...cur,
       settings: {
-        ...state.settings,
-        team: [...state.settings.team, member],
+        ...cur.settings,
+        team: [...cur.settings.team, member],
       },
-    });
+    }));
     return member;
   },
 
   async updateTeamRole(memberId: string, role: TeamRole): Promise<OrgSettings> {
-    await simulateNetwork(200);
+    await simulateNetwork(180);
+    const ws = getActiveWorkspace();
     const next: OrgSettings = {
-      ...state.settings,
-      team: state.settings.team.map((m) => (m.id === memberId ? { ...m, role } : m)),
+      ...ws.settings,
+      team: ws.settings.team.map((m) => (m.id === memberId ? { ...m, role } : m)),
     };
-    saveState({ ...state, settings: next });
+    updateActiveWorkspace((cur) => ({ ...cur, settings: next }));
     return next;
   },
 
   async removeTeamMember(memberId: string): Promise<OrgSettings> {
-    await simulateNetwork(200);
+    await simulateNetwork(180);
+    const ws = getActiveWorkspace();
     const next: OrgSettings = {
-      ...state.settings,
-      team: state.settings.team.filter((m) => m.id !== memberId),
+      ...ws.settings,
+      team: ws.settings.team.filter((m) => m.id !== memberId),
     };
-    saveState({ ...state, settings: next });
+    updateActiveWorkspace((cur) => ({ ...cur, settings: next }));
     return next;
   },
 
   // --- PUBLIC TENANT PORTAL (/t/[token]) ---
   async getPublicTenantPortal(token: string): Promise<TenantPortalPayload> {
-    await simulateNetwork(220, false);
-    const tenant = state.tenants.find((t) => t.portalToken === token);
-    if (!tenant) {
-      throw new Error('This tenant portal link is invalid or has expired. Ask your property manager for a fresh link.');
+    await simulateNetwork(180, false);
+    const match = findTenantWorkspace(token);
+    if (!match) {
+      throw new Error(
+        'This tenant portal link is invalid or has expired. Ask your property manager for a fresh link.'
+      );
     }
-    const property = state.properties.find((p) => p.id === tenant.propertyId)!;
-    const unit = state.units.find((u) => u.id === tenant.unitId)!;
-    const invoices = state.invoices
+    const { ws, tenant } = match;
+    const property = ws.properties.find((p) => p.id === tenant.propertyId)!;
+    const unit = ws.units.find((u) => u.id === tenant.unitId)!;
+    const lease = ws.leases.find((l) => l.tenantId === tenant.id && l.status === 'active');
+    const invoices = ws.invoices
       .filter((i) => i.tenantId === tenant.id)
       .sort((a, b) => b.month.localeCompare(a.month));
 
@@ -2031,7 +2540,6 @@ export const lolwapaApi = {
     const nextMonth = getOffsetMonthKey(1);
     const nextDueDate = `${nextMonth}-01`;
 
-    // Pre-signed receipt URLs with 15-minute expiry
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
     const receipts = invoices.flatMap((inv) =>
       inv.payments.map((p) => ({
@@ -2047,59 +2555,139 @@ export const lolwapaApi = {
       }))
     );
 
-    const tickets = state.tickets
+    const tickets = ws.tickets
       .filter((t) => t.tenantId === tenant.id || t.unitId === unit.id)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 
+    const notices = ws.notices
+      .filter((n) => n.propertyId === property.id)
+      .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
+
+    const messages = ws.messages
+      .filter((m) => m.tenantId === tenant.id)
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
+    const manager = ws.settings.team[1] ?? ws.settings.team[0];
+
     return {
-      org: state.settings.org,
+      org: ws.settings.org,
       tenant,
       property,
       unit,
+      lease,
+      managerContact: {
+        name: manager?.name ?? ws.settings.org.name,
+        email: manager?.email ?? ws.settings.org.adminEmail,
+        phone: '+267 391 4402',
+        emergencyPhone: '+267 71 999 402',
+      },
       amountDueNow,
       nextDueDate,
       nextDueAmount: tenant.monthlyRent,
       invoices,
       receipts,
       tickets,
+      notices,
+      messages,
     };
+  },
+
+  async toggleTenantWhatsappReminders(token: string, enabled: boolean): Promise<boolean> {
+    await simulateNetwork(160);
+    const match = findTenantWorkspace(token);
+    if (!match) throw new Error('Invalid tenant link.');
+    updateWorkspaceById(match.orgId, (ws) => ({
+      ...ws,
+      tenants: ws.tenants.map((t) =>
+        t.id === match.tenant.id ? { ...t, autoRemindWhatsapp: enabled } : t
+      ),
+    }));
+    return enabled;
+  },
+
+  async sendTenantMessage(token: string, body: string): Promise<TenantMessage> {
+    await simulateNetwork(200);
+    const match = findTenantWorkspace(token);
+    if (!match) throw new Error('Invalid tenant link.');
+    const msg: TenantMessage = {
+      id: generateId('msg'),
+      tenantId: match.tenant.id,
+      senderName: match.tenant.fullName,
+      senderRole: 'tenant',
+      body: body.trim(),
+      createdAt: new Date().toISOString(),
+    };
+    updateWorkspaceById(match.orgId, (ws) => ({
+      ...ws,
+      messages: [...ws.messages, msg],
+    }));
+    return msg;
+  },
+
+  async requestLeaseRenewal(token: string, termMonths: number): Promise<void> {
+    await simulateNetwork(220);
+    const match = findTenantWorkspace(token);
+    if (!match) throw new Error('Invalid tenant link.');
+    const msg: TenantMessage = {
+      id: generateId('msg'),
+      tenantId: match.tenant.id,
+      senderName: match.tenant.fullName,
+      senderRole: 'tenant',
+      body: `Requested a ${termMonths}-month lease renewal for my unit. Please send updated renewal terms.`,
+      createdAt: new Date().toISOString(),
+    };
+    updateWorkspaceById(match.orgId, (ws) => ({
+      ...ws,
+      messages: [...ws.messages, msg],
+    }));
   },
 
   async submitTenantPaymentProof(
     token: string,
     input: { amount: number; reference: string; proofUrl: string }
   ): Promise<RentInvoice> {
-    await simulateNetwork(280);
-    const tenant = state.tenants.find((t) => t.portalToken === token);
-    if (!tenant) throw new Error('Invalid tenant portal token.');
-    const openInv = state.invoices.find(
-      (i) => i.tenantId === tenant.id && i.status !== 'paid' && i.status !== 'waived'
+    await simulateNetwork(240);
+    const match = findTenantWorkspace(token);
+    if (!match) throw new Error('Invalid tenant portal token.');
+    const openInv = match.ws.invoices.find(
+      (i) => i.tenantId === match.tenant.id && i.status !== 'paid' && i.status !== 'waived'
     );
     if (!openInv) {
       throw new Error('There is no open balance on your account right now.');
     }
-    return this.recordPayment(openInv.id, {
-      amount: input.amount,
-      method: 'bank_transfer',
-      reference: input.reference,
-      proofUrl: input.proofUrl,
-    });
+    return this.recordPayment(
+      openInv.id,
+      {
+        amount: input.amount,
+        method: 'fnb_pay2cell',
+        reference: input.reference,
+        proofUrl: input.proofUrl,
+      },
+      match.orgId
+    );
   },
 
   async createPublicTenantTicket(
     token: string,
-    input: { category: TicketCategory; description: string; urgency: TicketUrgency; photos: string[] }
+    input: {
+      category: TicketCategory;
+      description: string;
+      urgency: TicketUrgency;
+      photos: string[];
+    }
   ): Promise<Ticket> {
-    await simulateNetwork(280);
-    const tenant = state.tenants.find((t) => t.portalToken === token);
-    if (!tenant) throw new Error('Invalid tenant portal link.');
-    const slaCfg = state.settings.slas.find((s) => s.urgency === input.urgency);
+    await simulateNetwork(240);
+    const match = findTenantWorkspace(token);
+    if (!match) throw new Error('Invalid tenant portal link.');
+    const { orgId, ws, tenant } = match;
+    const slaCfg = ws.settings.slas.find((s) => s.urgency === input.urgency);
     const ticketId = generateId('tkt');
-    const titleSnippet = input.description.trim().split(/[.!?\n]/)[0].slice(0, 62) || `${input.category} issue`;
+    const titleSnippet =
+      input.description.trim().split(/[.!?\n]/)[0].slice(0, 62) || `${input.category} issue`;
 
     const ticket: Ticket = {
       id: ticketId,
-      code: `LWP-${1047 + state.tickets.length}`,
+      code: `LWP-${1047 + ws.tickets.length}`,
       propertyId: tenant.propertyId,
       unitId: tenant.unitId,
       tenantId: tenant.id,
@@ -2118,25 +2706,44 @@ export const lolwapaApi = {
           actorName: tenant.fullName,
           actorRole: 'tenant',
           type: 'created',
-          message: `Logged maintenance issue via tenant portal${input.photos.length ? ` with ${input.photos.length} photo(s)` : ''}.`,
+          message: `Logged maintenance issue via tenant portal${
+            input.photos.length ? ` with ${input.photos.length} photo(s)` : ''
+          }.`,
           createdAt: new Date().toISOString(),
         },
       ],
     };
-    saveState({ ...state, tickets: [ticket, ...state.tickets] });
+    updateWorkspaceById(orgId, (cur) => ({ ...cur, tickets: [ticket, ...cur.tickets] }));
     return ticket;
   },
 
-  // POST /public/rent/initiate
-  async initiatePublicRentPayment(token: string, amount: number): Promise<PaynowInitiateResponse> {
-    await simulateNetwork(320);
-    const tenant = state.tenants.find((t) => t.portalToken === token);
-    if (!tenant) throw new Error('Invalid tenant portal token.');
-    const ref = `PNW-${Date.now().toString().slice(-6)}`;
-    paynowSessions.set(ref, {
+  // POST /public/rent/initiate — DiscHub Local Payment Gateway
+  async initiatePublicRentPayment(
+    token: string,
+    amount: number,
+    paymentRail: DiscHubLocalRail = 'orange_money',
+    payerAccount?: string
+  ): Promise<PaynowInitiateResponse> {
+    await simulateNetwork(260);
+    const match = findTenantWorkspace(token);
+    if (!match) throw new Error('Invalid tenant portal token.');
+    const railPrefix: Record<DiscHubLocalRail, string> = {
+      orange_money: 'DH-OM',
+      myzaka: 'DH-MZ',
+      smega: 'DH-SMG',
+      paynow: 'DH-PNW',
+      ecocash: 'DH-ECO',
+      fnb_pay2cell: 'DH-FNB',
+      visa_mastercard: 'DH-CRD',
+    };
+    const ref = `${railPrefix[paymentRail]}-${Date.now().toString().slice(-6)}`;
+    dischubSessions.set(ref, {
       ref,
+      orgId: match.orgId,
       token,
       amount,
+      paymentRail,
+      payerAccount,
       createdAt: Date.now(),
       pollCount: 0,
       desiredOutcome: 'paid',
@@ -2145,48 +2752,54 @@ export const lolwapaApi = {
     return {
       reference: ref,
       pollUrl: `/public/rent/status?ref=${ref}`,
-      redirectUrl: `https://www.paynow.co.zw/Interface/Redirect/?ref=${ref}`,
+      redirectUrl: `https://pay.dischub.co.bw/checkout/${paymentRail}?ref=${ref}`,
       amount,
-      currency: state.settings.org.currency,
+      currency: match.ws.settings.org.currency,
       expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      gateway: 'dischub',
+      paymentRail,
+      payerAccount,
     };
   },
 
   setPaynowSimulationOutcome(ref: string, outcome: 'paid' | 'failed'): void {
-    const sess = paynowSessions.get(ref);
+    const sess = dischubSessions.get(ref);
     if (sess) {
       sess.desiredOutcome = outcome;
-      paynowSessions.set(ref, sess);
+      dischubSessions.set(ref, sess);
     }
   },
 
   // GET /public/rent/status?ref=...
   async pollPublicRentStatus(ref: string, tokenFallback?: string): Promise<PaynowStatusResponse> {
-    await simulateNetwork(280, false);
-    let sess = paynowSessions.get(ref);
+    await simulateNetwork(240, false);
+    let sess = dischubSessions.get(ref);
     if (!sess) {
-      // Support direct visit to /t/[token]/paid?ref=PNW-DEMO-PAID or ?ref=PNW-DEMO-FAIL
       const desiredOutcome = ref.toLowerCase().includes('fail') ? 'failed' : 'paid';
+      const fallbackMatch = findTenantWorkspace(tokenFallback ?? 'tok_thabo_1a');
       sess = {
         ref,
+        orgId: fallbackMatch?.orgId ?? platform.activeOrgId,
         token: tokenFallback ?? 'tok_thabo_1a',
         amount: 4000,
+        paymentRail: 'orange_money',
         createdAt: Date.now(),
         pollCount: 0,
         desiredOutcome,
         settled: false,
       };
-      paynowSessions.set(ref, sess);
+      dischubSessions.set(ref, sess);
     }
 
     sess.pollCount += 1;
 
-    // Settle after 2 polls (~4s) so the user can clearly see real polling progress
     if (sess.pollCount < 2) {
       return {
         reference: ref,
         status: 'pending',
         amount: sess.amount,
+        gateway: 'dischub',
+        paymentRail: sess.paymentRail,
       };
     }
 
@@ -2195,23 +2808,31 @@ export const lolwapaApi = {
         reference: ref,
         status: 'failed',
         amount: sess.amount,
-        failureReason: 'Payment was declined or cancelled at Paynow. Try again or upload proof of bank transfer.',
+        gateway: 'dischub',
+        paymentRail: sess.paymentRail,
+        failureReason:
+          'Payment was declined or cancelled at DiscHub Gateway. Try another local rail or upload proof of transfer.',
       };
     }
 
     if (!sess.settled) {
       sess.settled = true;
-      const tenant = state.tenants.find((t) => t.portalToken === sess!.token);
-      if (tenant) {
-        const openInv = state.invoices.find(
+      const ws = platform.workspaces[sess.orgId];
+      const tenant = ws?.tenants.find((t) => t.portalToken === sess!.token);
+      if (ws && tenant) {
+        const openInv = ws.invoices.find(
           (i) => i.tenantId === tenant.id && i.status !== 'paid' && i.status !== 'waived'
         );
         if (openInv) {
-          const updated = await this.recordPayment(openInv.id, {
-            amount: sess.amount,
-            method: 'paynow',
-            reference: ref,
-          });
+          const updated = await this.recordPayment(
+            openInv.id,
+            {
+              amount: sess.amount,
+              method: sess.paymentRail,
+              reference: ref,
+            },
+            sess.orgId
+          );
           sess.receiptNumber = updated.payments[0]?.receiptNumber;
         }
       }
@@ -2226,23 +2847,28 @@ export const lolwapaApi = {
       amount: sess.amount,
       paidAt: new Date().toISOString(),
       receiptNumber: sess.receiptNumber,
+      gateway: 'dischub',
+      paymentRail: sess.paymentRail,
     };
   },
 
   // --- PUBLIC VENDOR PORTAL (/v/[token]) ---
   async getPublicVendorPortal(token: string): Promise<VendorPortalPayload> {
-    await simulateNetwork(220, false);
-    const vendor = state.vendors.find((v) => v.portalToken === token);
-    if (!vendor) {
-      throw new Error('This vendor link is invalid or revoked. Ask the property manager to resend your dispatch link.');
+    await simulateNetwork(180, false);
+    const match = findVendorWorkspace(token);
+    if (!match) {
+      throw new Error(
+        'This vendor link is invalid or revoked. Ask the property manager to resend your dispatch link.'
+      );
     }
-    const assignedTickets = state.tickets
+    const { ws, vendor } = match;
+    const assignedTickets = ws.tickets
       .filter((t) => t.vendorId === vendor.id)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((t) => {
-        const prop = state.properties.find((p) => p.id === t.propertyId);
-        const unit = state.units.find((u) => u.id === t.unitId);
-        const tenant = state.tenants.find((x) => x.id === t.tenantId);
+        const prop = ws.properties.find((p) => p.id === t.propertyId);
+        const unit = ws.units.find((u) => u.id === t.unitId);
+        const tenant = ws.tenants.find((x) => x.id === t.tenantId);
         return {
           ...t,
           propertyName: prop?.name ?? 'Unknown property',
@@ -2254,7 +2880,7 @@ export const lolwapaApi = {
       });
 
     return {
-      org: state.settings.org,
+      org: ws.settings.org,
       vendor,
       tickets: assignedTickets,
     };
@@ -2267,12 +2893,13 @@ export const lolwapaApi = {
     note?: string,
     costAmount?: number
   ): Promise<Ticket> {
-    await simulateNetwork(260);
-    const vendor = state.vendors.find((v) => v.portalToken === token);
-    if (!vendor) throw new Error('Invalid vendor token.');
+    await simulateNetwork(220);
+    const match = findVendorWorkspace(token);
+    if (!match) throw new Error('Invalid vendor token.');
+    const { orgId, ws, vendor } = match;
 
     let updated: Ticket | null = null;
-    const tickets = state.tickets.map((t) => {
+    const tickets = ws.tickets.map((t) => {
       if (t.id !== ticketId) return t;
       let nextStatus: TicketStatus = t.status;
       let nextVendorId = t.vendorId;
@@ -2294,7 +2921,9 @@ export const lolwapaApi = {
       } else if (action === 'resolved') {
         nextStatus = 'resolved';
         msg = `${vendor.name} marked the issue resolved.${note ? ` Summary: ${note.trim()}` : ''}${
-          costAmount ? ` Logged cost: ${formatCurrency(costAmount, state.settings.org.currency)}.` : ''
+          costAmount
+            ? ` Logged cost: ${formatCurrency(costAmount, ws.settings.org.currency)}.`
+            : ''
         }`;
       }
 
@@ -2320,7 +2949,7 @@ export const lolwapaApi = {
     });
 
     if (!updated) throw new Error('Ticket not found or no longer in your scope.');
-    saveState({ ...state, tickets });
+    updateWorkspaceById(orgId, (cur) => ({ ...cur, tickets }));
     return updated;
   },
 };

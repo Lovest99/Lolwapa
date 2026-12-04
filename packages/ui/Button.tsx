@@ -20,28 +20,29 @@ export const Button: React.FC<ButtonProps> = ({
   ...rest
 }) => {
   const base =
-    'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-[background-color,border-color,color,transform,filter] duration-150 ease-out whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.985]';
+    'inline-flex items-center justify-center gap-2 font-medium rounded-xl transition-[background-color,border-color,color,transform,filter,box-shadow] duration-150 ease-out whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed select-none active:scale-[0.98]';
 
-  // Enforce >=44px min height on mobile for ergonomic touch targets
+  // Compact on desktop, ergonomic >=44px touch target on mobile
   const sizeClasses: Record<NonNullable<ButtonProps['size']>, string> = {
-    sm: 'min-h-[44px] sm:min-h-[34px] px-3 py-1.5 text-sm sm:text-xs',
-    md: 'min-h-[44px] sm:min-h-[40px] px-4 py-2 text-base sm:text-sm',
-    lg: 'min-h-[48px] px-5 py-2.5 text-base font-semibold',
+    sm: 'min-h-[40px] sm:min-h-[32px] px-3 py-1.5 text-xs',
+    md: 'min-h-[44px] sm:min-h-[38px] px-4 py-2 text-sm',
+    lg: 'min-h-[48px] px-5 py-2.5 text-sm sm:text-base font-semibold',
   };
 
   const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary:
-      'text-white shadow-[0_1px_2px_rgba(15,23,42,0.12)] hover:brightness-95 active:brightness-90',
+      'text-white shadow-[0_2px_8px_-2px_rgba(15,23,42,0.28)] hover:brightness-[1.06] active:brightness-95',
     secondary:
       'bg-white text-slate-800 border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100',
-    ghost: 'bg-transparent text-slate-700 hover:bg-slate-100/90 hover:text-slate-950 active:bg-slate-200/80',
+    ghost:
+      'bg-transparent text-slate-700 hover:bg-slate-100/90 hover:text-slate-950 active:bg-slate-200/80',
     danger:
-      'bg-red-600 text-white shadow-[0_1px_2px_rgba(185,28,28,0.2)] hover:bg-red-700 active:bg-red-800',
+      'bg-gradient-to-br from-red-500 to-red-600 text-white shadow-[0_2px_8px_-2px_rgba(185,28,28,0.35)] hover:brightness-105 active:brightness-95',
   };
 
   const mergedStyle: React.CSSProperties =
     variant === 'primary'
-      ? { backgroundColor: 'var(--brand-color)', ...style }
+      ? { backgroundImage: 'var(--brand-gradient)', backgroundColor: 'var(--brand-color)', ...style }
       : { ...style };
 
   return (

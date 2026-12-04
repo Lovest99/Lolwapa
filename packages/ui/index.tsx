@@ -28,3 +28,10 @@ export {
   type PaynowRedirectModalProps,
   type PaynowStatusPollerProps,
 } from './PaynowRedirect';
+export {
+  DiscHubLogo,
+  PaymentRailLogo,
+  DiscHubAcceptedStrip,
+  DiscHubCheckoutModal,
+  type DiscHubCheckoutModalProps,
+} from './DiscHubPayment';
