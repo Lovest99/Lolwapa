@@ -32,8 +32,11 @@ export type DiscHubLocalRail =
   | 'orange_money'
   | 'myzaka'
   | 'smega'
-  | 'paynow'
   | 'ecocash'
+  | 'innbucks'
+  | 'omari'
+  | 'zimswitch'
+  | 'paynow'
   | 'fnb_pay2cell'
   | 'visa_mastercard';
 
@@ -473,8 +476,11 @@ export const ALL_DISCHUB_RAILS: DiscHubLocalRail[] = [
   'orange_money',
   'myzaka',
   'smega',
-  'paynow',
   'ecocash',
+  'innbucks',
+  'omari',
+  'zimswitch',
+  'paynow',
   'fnb_pay2cell',
   'visa_mastercard',
 ];
@@ -483,8 +489,11 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   orange_money: 'Orange Money',
   myzaka: 'MyZaka (Mascom)',
   smega: 'Smega (BTC)',
-  paynow: 'Paynow Instant',
   ecocash: 'EcoCash',
+  innbucks: 'InnBucks',
+  omari: "O'mari",
+  zimswitch: 'ZimSwitch',
+  paynow: 'Paynow Instant',
   fnb_pay2cell: 'FNB Pay2Cell / EFT',
   visa_mastercard: 'Visa / Mastercard',
   bank_transfer: 'Bank transfer',
@@ -521,7 +530,7 @@ export const DISCHUB_RAIL_META: Record<
     settlement: 'Instant',
     requiresPhone: true,
     phonePlaceholder: '+267 71 000 000',
-    accentHex: '#00338D',
+    accentHex: '#FFD200',
   },
   smega: {
     name: 'Smega',
@@ -532,15 +541,6 @@ export const DISCHUB_RAIL_META: Record<
     phonePlaceholder: '+267 73 000 000',
     accentHex: '#009A44',
   },
-  paynow: {
-    name: 'Paynow',
-    shortName: 'Paynow',
-    subtitle: 'Local wallet & ZimSwitch rail',
-    settlement: 'Instant',
-    requiresPhone: false,
-    phonePlaceholder: '',
-    accentHex: '#00529B',
-  },
   ecocash: {
     name: 'EcoCash',
     shortName: 'EcoCash',
@@ -550,6 +550,42 @@ export const DISCHUB_RAIL_META: Record<
     phonePlaceholder: '+263 77 000 0000',
     accentHex: '#0057A8',
   },
+  innbucks: {
+    name: 'InnBucks',
+    shortName: 'InnBucks',
+    subtitle: 'Instant USD wallet authorization',
+    settlement: 'Instant',
+    requiresPhone: true,
+    phonePlaceholder: '+263 78 000 0000',
+    accentHex: '#F97316',
+  },
+  omari: {
+    name: "O'mari",
+    shortName: "O'mari",
+    subtitle: 'Old Mutual mobile wallet rail',
+    settlement: 'Instant',
+    requiresPhone: true,
+    phonePlaceholder: '+263 71 000 0000',
+    accentHex: '#009677',
+  },
+  zimswitch: {
+    name: 'ZimSwitch',
+    shortName: 'ZimSwitch',
+    subtitle: 'ZIPIT & local bank debit rail',
+    settlement: 'Instant',
+    requiresPhone: false,
+    phonePlaceholder: '',
+    accentHex: '#0F172A',
+  },
+  paynow: {
+    name: 'Paynow',
+    shortName: 'Paynow',
+    subtitle: 'Instant local checkout switch',
+    settlement: 'Instant',
+    requiresPhone: false,
+    phonePlaceholder: '',
+    accentHex: '#175FF8',
+  },
   fnb_pay2cell: {
     name: 'FNB Pay2Cell / EFT',
     shortName: 'FNB EFT',
@@ -557,7 +593,7 @@ export const DISCHUB_RAIL_META: Record<
     settlement: 'Same day',
     requiresPhone: false,
     phonePlaceholder: '',
-    accentHex: '#009999',
+    accentHex: '#00A9AC',
   },
   visa_mastercard: {
     name: 'Visa / Mastercard',
@@ -566,7 +602,7 @@ export const DISCHUB_RAIL_META: Record<
     settlement: 'Instant',
     requiresPhone: false,
     phonePlaceholder: '',
-    accentHex: '#1A1F71',
+    accentHex: '#1434CB',
   },
 };
 

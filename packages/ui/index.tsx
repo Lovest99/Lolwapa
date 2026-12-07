@@ -35,3 +35,10 @@ export {
   DiscHubCheckoutModal,
   type DiscHubCheckoutModalProps,
 } from './DiscHubPayment';
+export {
+  LOLWAPA_ICON_URL,
+  LolwapaLogo,
+  PWAInstallButton,
+  usePWAInstall,
+  type LolwapaLogoProps,
+} from './LolwapaBrand';

@@ -77,7 +77,7 @@ export interface QaConfig {
   emptyMode: boolean;
 }
 
-const STORAGE_KEY = 'lolwapa_multitenant_store_v2';
+const STORAGE_KEY = 'lolwapa_multitenant_store_v3';
 
 const IMG_KGALE = '/src/assets/images/property_kgale_view_1796222383408.jpg';
 const IMG_PHAKALANE = '/src/assets/images/property_phakalane_gardens_1796222384966.jpg';
@@ -185,8 +185,12 @@ function createKalahariWorkspace(): LolwapaState {
         'orange_money',
         'myzaka',
         'smega',
-        'fnb_pay2cell',
+        'ecocash',
+        'innbucks',
+        'omari',
+        'zimswitch',
         'paynow',
+        'fnb_pay2cell',
         'visa_mastercard',
       ],
       createdAt: daysAgoIso(320),
@@ -886,7 +890,7 @@ function createZambeziWorkspace(): LolwapaState {
     unitQuota: 120,
     adminEmail: 'tatenda@zambezicrest.co.zw',
     dischubMerchantId: 'DH-ZW-40218',
-    enabledPaymentRails: ['ecocash', 'paynow', 'visa_mastercard'],
+    enabledPaymentRails: ['ecocash', 'innbucks', 'omari', 'zimswitch', 'paynow', 'visa_mastercard'],
     createdAt: daysAgoIso(125),
   };
 
@@ -2731,8 +2735,11 @@ export const lolwapaApi = {
       orange_money: 'DH-OM',
       myzaka: 'DH-MZ',
       smega: 'DH-SMG',
-      paynow: 'DH-PNW',
       ecocash: 'DH-ECO',
+      innbucks: 'DH-INB',
+      omari: 'DH-OMR',
+      zimswitch: 'DH-ZIM',
+      paynow: 'DH-PNW',
       fnb_pay2cell: 'DH-FNB',
       visa_mastercard: 'DH-CRD',
     };

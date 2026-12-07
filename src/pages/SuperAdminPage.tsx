@@ -37,7 +37,9 @@ import {
   Drawer,
   EmptyState,
   Input,
+  LolwapaLogo,
   Modal,
+  PWAInstallButton,
   PaymentRailLogo,
   Select,
   Skeleton,
@@ -304,9 +306,9 @@ export const SuperAdminPage: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0">
             <Link
               to="/"
-              className="font-display font-bold text-base tracking-tight text-white whitespace-nowrap shrink-0"
+              className="whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity"
             >
-              Lolwapa
+              <LolwapaLogo size="sm" tone="light" />
             </Link>
             <span className="text-white/25" aria-hidden="true">
               /
@@ -318,6 +320,9 @@ export const SuperAdminPage: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <span className="hidden sm:inline-flex">
+              <PWAInstallButton tone="light" compact />
+            </span>
             <Link
               to="/app"
               className="min-h-[38px] px-3 rounded-xl text-xs font-medium text-slate-200 hover:text-white bg-white/8 hover:bg-white/15 border border-white/15 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"

@@ -1,11 +1,12 @@
 // src/shells/PublicLinkShell.tsx
-// Modern mobile-first shell for /t/[token], /t/[token]/paid, and /v/[token]
-// Computes dynamic per-org brand gradients so multi-tenant portals match each workspace's exact identity.
+// Modern mobile-first shell for tokenized links: /t/[token], /t/[token]/paid, and /v/[token]
+// Displays the workspace organization's logo & dynamic brand gradient alongside the official Lolwapa Link Logo & Install App action.
 
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
 import { type Organization } from '../../packages/core/schemas/lolwapa';
+import { LOLWAPA_ICON_URL, LolwapaLogo, PWAInstallButton } from '../../packages/ui';
 
 export interface PublicLinkShellProps {
   org?: Organization;
@@ -38,21 +39,29 @@ export const PublicLinkShell: React.FC<PublicLinkShellProps> = ({
       <header className="sticky top-0 z-20 h-[52px] sm:h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4">
         <div className="max-w-3xl mx-auto h-full flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            {org?.logoUrl ? (
-              <img
-                src={org.logoUrl}
-                alt={orgName}
-                referrerPolicy="no-referrer"
-                className="h-8 w-8 rounded-xl object-cover border border-slate-200 shrink-0"
-              />
-            ) : (
-              <div
-                className="h-8 w-8 rounded-xl flex items-center justify-center text-white font-display font-bold text-sm shrink-0 shadow-xs"
-                style={{ background: 'var(--brand-gradient)' }}
-              >
-                {orgName.slice(0, 1).toUpperCase()}
-              </div>
-            )}
+            <div className="relative shrink-0">
+              {org?.logoUrl ? (
+                <img
+                  src={org.logoUrl}
+                  alt={orgName}
+                  referrerPolicy="no-referrer"
+                  className="h-8 w-8 rounded-xl object-cover border border-slate-200"
+                />
+              ) : (
+                <img
+                  src={LOLWAPA_ICON_URL}
+                  alt={orgName}
+                  className="h-8 w-8 rounded-xl object-cover ring-1 ring-amber-950/15 shadow-xs"
+                />
+              )}
+              {org?.logoUrl && (
+                <img
+                  src={LOLWAPA_ICON_URL}
+                  alt="Lolwapa"
+                  className="h-4 w-4 rounded-md object-cover ring-1 ring-white shadow-xs absolute -bottom-1 -right-1"
+                />
+              )}
+            </div>
             <div className="min-w-0">
               <p className="font-display font-semibold text-sm text-slate-950 truncate leading-tight">
                 {title}
@@ -63,14 +72,19 @@ export const PublicLinkShell: React.FC<PublicLinkShellProps> = ({
             </div>
           </div>
 
-          <Link
-            to="/app"
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-950 min-h-[40px] px-2.5 rounded-xl hover:bg-slate-100/80 transition-colors whitespace-nowrap shrink-0"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Manager view</span>
-            <span className="sm:hidden">App</span>
-          </Link>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="hidden sm:inline-flex">
+              <PWAInstallButton compact />
+            </span>
+            <Link
+              to="/app"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-950 min-h-[40px] px-2.5 rounded-xl hover:bg-slate-100/80 transition-colors whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Manager view</span>
+              <span className="sm:hidden">App</span>
+            </Link>
+          </div>
         </div>
       </header>
 
@@ -79,12 +93,18 @@ export const PublicLinkShell: React.FC<PublicLinkShellProps> = ({
       </main>
 
       <footer className="border-t border-slate-200/80 bg-white px-4 py-4 mt-8">
-        <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-teal-600" />
-            {orgName} · Powered by Lolwapa &amp; DiscHub
-          </span>
+        <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500">
+          <div className="flex items-center gap-2.5">
+            <LolwapaLogo size="xs" showWordmark={false} />
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+              {orgName} · Verified Lolwapa Link · DiscHub Pay
+            </span>
+          </div>
           <div className="flex items-center gap-3">
+            <span className="sm:hidden">
+              <PWAInstallButton compact />
+            </span>
             <Link to="/" className="hover:text-slate-900 transition-colors">
               Home
             </Link>

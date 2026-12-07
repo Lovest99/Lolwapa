@@ -1,6 +1,7 @@
 // packages/ui/DiscHubPayment.tsx
-// DiscHub Local Payment Gateway UI with authentic vector brand logos for all local payment rails:
-// Orange Money, MyZaka (Mascom), Smega (BTC), Paynow, EcoCash, FNB Pay2Cell/EFT, and Visa/Mastercard.
+// DiscHub Local Payment Gateway UI with REAL official brand logos (locally hosted in /src/assets/logos/)
+// for DiscHub, Orange Money, Mascom MyZaka, BTC Smega, EcoCash, InnBucks, O'mari, ZimSwitch,
+// Paynow, FNB Botswana, Visa, and Mastercard.
 
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Lock, ShieldCheck, Smartphone } from 'lucide-react';
@@ -17,32 +18,38 @@ import { Button } from './Button';
 import { Input } from './FormControls';
 import { Modal } from './Overlay';
 
-// Crisp DiscHub Gateway brand logo mark
+const LOGO_ASSETS = {
+  dischub: '/src/assets/logos/dischub.png',
+  orange_money: '/src/assets/logos/orange_money.svg',
+  myzaka: '/src/assets/logos/mascom.png',
+  smega: '/src/assets/logos/btc_small.png',
+  ecocash: '/src/assets/logos/ecocash.png',
+  innbucks: '/src/assets/logos/innbucks.png',
+  omari: '/src/assets/logos/omari.png',
+  zimswitch: '/src/assets/logos/zimswitch.svg',
+  paynow: '/src/assets/logos/paynow.svg',
+  fnb: '/src/assets/logos/fnb.svg',
+  visa: '/src/assets/logos/visa.svg',
+  mastercard: '/src/assets/logos/mastercard.svg',
+} as const;
+
+// Official DiscHub Gateway brand logo mark
 export const DiscHubLogo: React.FC<{ compact?: boolean; light?: boolean }> = ({
   compact = false,
   light = false,
 }) => (
   <span className="inline-flex items-center gap-2 select-none">
-    <svg
-      width={compact ? 22 : 26}
-      height={compact ? 22 : 26}
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
+    <span
+      className={`${
+        compact ? 'h-6 w-6 rounded-lg p-1' : 'h-7 w-7 rounded-xl p-1'
+      } inline-flex items-center justify-center shrink-0 bg-white border border-slate-200/90 shadow-xs`}
     >
-      <defs>
-        <linearGradient id="dischubGrad" x1="0" y1="0" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#0EA5E9" />
-          <stop offset="55%" stopColor="#0F766E" />
-          <stop offset="100%" stopColor="#064E3B" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="9" fill="url(#dischubGrad)" />
-      <circle cx="16" cy="16" r="8.5" stroke="white" strokeWidth="2.4" strokeOpacity="0.95" />
-      <circle cx="16" cy="16" r="3.4" fill="#5EEAD4" />
-      <path d="M21.8 10.2L25.2 6.8" stroke="#5EEAD4" strokeWidth="2.2" strokeLinecap="round" />
-    </svg>
+      <img
+        src={LOGO_ASSETS.dischub}
+        alt="DiscHub"
+        className="h-full w-full object-contain"
+      />
+    </span>
     <span className="inline-flex flex-col leading-none">
       <span
         className={`font-display font-bold tracking-tight ${
@@ -64,250 +71,152 @@ export const DiscHubLogo: React.FC<{ compact?: boolean; light?: boolean }> = ({
   </span>
 );
 
-// Authentic vector brand marks for every local Southern African payment method
+// Real official brand logos for every local Southern African payment method
 export const PaymentRailLogo: React.FC<{
   rail: PaymentMethod;
   size?: 'xs' | 'sm' | 'md';
 }> = ({ rail, size = 'md' }) => {
-  const dims =
+  const boxDims =
     size === 'xs'
-      ? 'h-5 w-8 rounded-[5px]'
+      ? 'h-6 min-w-[44px] px-1.5 rounded-md'
       : size === 'sm'
-      ? 'h-7 w-11 rounded-md'
-      : 'h-9 w-14 rounded-lg';
+      ? 'h-8 min-w-[56px] px-2 rounded-lg'
+      : 'h-10 min-w-[68px] px-2.5 rounded-xl';
+
+  const imgHeight =
+    size === 'xs' ? 'max-h-[14px]' : size === 'sm' ? 'max-h-[20px]' : 'max-h-[24px]';
+
+  const baseBox = `${boxDims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)]`;
 
   switch (rail) {
     case 'orange_money':
       return (
-        <span
-          title="Orange Money"
-          className={`${dims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#FF7900] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]`}
-        >
-          <svg viewBox="0 0 56 36" className="w-full h-full" aria-hidden="true">
-            <rect width="56" height="36" fill="#FF7900" />
-            <text
-              x="7"
-              y="18"
-              fill="#FFFFFF"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontSize="10.5"
-              letterSpacing="-0.3"
-            >
-              orange
-            </text>
-            <rect x="7" y="23" width="16" height="4" rx="1" fill="#FFFFFF" />
-            <text
-              x="25.5"
-              y="27"
-              fill="#111827"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontSize="7"
-            >
-              Money
-            </text>
-          </svg>
+        <span title="Orange Money" className={baseBox}>
+          <img
+            src={LOGO_ASSETS.orange_money}
+            alt="Orange Money"
+            className={`${imgHeight} w-auto max-w-[54px] object-contain`}
+          />
         </span>
       );
 
     case 'myzaka':
       return (
-        <span
-          title="MyZaka by Mascom"
-          className={`${dims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#002F6C] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]`}
-        >
-          <svg viewBox="0 0 56 36" className="w-full h-full" aria-hidden="true">
-            <rect width="56" height="36" fill="#002F6C" />
-            <path d="M0 0H21L13 36H0V0Z" fill="#FFD200" />
-            <path
-              d="M5 12H15L6 24H15"
-              stroke="#002F6C"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            <text
-              x="20"
-              y="18"
-              fill="#FFFFFF"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontSize="8.5"
-            >
-              MyZaka
-            </text>
-            <text
-              x="20.5"
-              y="26.5"
-              fill="#FFD200"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="700"
-              fontSize="5.6"
-              letterSpacing="0.4"
-            >
-              MASCOM
-            </text>
-          </svg>
+        <span title="MyZaka by Mascom" className={`${baseBox} bg-[#FFF200] border-[#F0D900]`}>
+          <img
+            src={LOGO_ASSETS.myzaka}
+            alt="Mascom MyZaka"
+            className={`${size === 'xs' ? 'max-h-[18px]' : size === 'sm' ? 'max-h-[24px]' : 'max-h-[30px]'} w-auto object-contain`}
+          />
         </span>
       );
 
     case 'smega':
       return (
-        <span
-          title="BTC Smega"
-          className={`${dims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#009A44] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]`}
-        >
-          <svg viewBox="0 0 56 36" className="w-full h-full" aria-hidden="true">
-            <defs>
-              <linearGradient id="smegaG" x1="0" y1="0" x2="56" y2="36" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#00A651" />
-                <stop offset="100%" stopColor="#006A38" />
-              </linearGradient>
-            </defs>
-            <rect width="56" height="36" fill="url(#smegaG)" />
-            <circle cx="12" cy="18" r="6.5" fill="#FFFFFF" fillOpacity="0.18" />
-            <circle cx="12" cy="18" r="3.4" fill="#FFD200" />
-            <text
-              x="21.5"
-              y="18.5"
-              fill="#FFFFFF"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontSize="9"
-            >
-              Smega
-            </text>
-            <text
-              x="22"
-              y="26.5"
-              fill="#D1FAE5"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="700"
-              fontSize="5.8"
-            >
-              BTC MOBILE
-            </text>
-          </svg>
-        </span>
-      );
-
-    case 'paynow':
-      return (
-        <span
-          title="Paynow"
-          className={`${dims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#004A8F] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]`}
-        >
-          <svg viewBox="0 0 56 36" className="w-full h-full" aria-hidden="true">
-            <rect width="56" height="36" fill="#004A8F" />
-            <path d="M6 12L14 18L6 24V12Z" fill="#F58220" />
-            <text
-              x="16.5"
-              y="21"
-              fill="#FFFFFF"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontSize="9.5"
-              letterSpacing="-0.3"
-            >
-              paynow
-            </text>
-          </svg>
+        <span title="Smega by BTC" className={`${baseBox} gap-1`}>
+          <img
+            src={LOGO_ASSETS.smega}
+            alt="BTC Smega"
+            className={`${size === 'xs' ? 'h-4 w-4' : size === 'sm' ? 'h-5 w-5' : 'h-6 w-6'} object-contain shrink-0`}
+          />
+          <span
+            className={`font-display font-bold tracking-tight text-[#007A33] leading-none ${
+              size === 'xs' ? 'text-[9px]' : size === 'sm' ? 'text-[10.5px]' : 'text-xs'
+            }`}
+          >
+            Smega
+          </span>
         </span>
       );
 
     case 'ecocash':
       return (
-        <span
-          title="EcoCash"
-          className={`${dims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-white border border-slate-200`}
-        >
-          <svg viewBox="0 0 56 36" className="w-full h-full" aria-hidden="true">
-            <rect width="56" height="36" fill="#FFFFFF" />
-            <rect x="0" y="29" width="56" height="7" fill="#0057A8" />
-            <text
-              x="5.5"
-              y="21"
-              fill="#0057A8"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontSize="10.5"
-            >
-              Eco
-            </text>
-            <text
-              x="24.5"
-              y="21"
-              fill="#E31837"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontSize="10.5"
-            >
-              Cash
-            </text>
-          </svg>
+        <span title="EcoCash" className={baseBox}>
+          <img
+            src={LOGO_ASSETS.ecocash}
+            alt="EcoCash"
+            className={`${imgHeight} w-auto max-w-[52px] object-contain`}
+          />
+        </span>
+      );
+
+    case 'innbucks':
+      return (
+        <span title="InnBucks" className={baseBox}>
+          <img
+            src={LOGO_ASSETS.innbucks}
+            alt="InnBucks"
+            className={`${imgHeight} w-auto max-w-[54px] object-contain`}
+          />
+        </span>
+      );
+
+    case 'omari':
+      return (
+        <span title="O'mari" className={baseBox}>
+          <img
+            src={LOGO_ASSETS.omari}
+            alt="O'mari"
+            className={`${imgHeight} w-auto max-w-[52px] object-contain`}
+          />
+        </span>
+      );
+
+    case 'zimswitch':
+      return (
+        <span title="ZimSwitch" className={baseBox}>
+          <img
+            src={LOGO_ASSETS.zimswitch}
+            alt="ZimSwitch"
+            className={`${size === 'xs' ? 'max-h-[17px]' : size === 'sm' ? 'max-h-[22px]' : 'max-h-[26px]'} w-auto object-contain`}
+          />
+        </span>
+      );
+
+    case 'paynow':
+      return (
+        <span title="Paynow" className={baseBox}>
+          <img
+            src={LOGO_ASSETS.paynow}
+            alt="Paynow"
+            className={`${size === 'xs' ? 'max-h-[11px]' : size === 'sm' ? 'max-h-[14px]' : 'max-h-[16px]'} w-auto object-contain`}
+          />
         </span>
       );
 
     case 'fnb_pay2cell':
     case 'bank_transfer':
       return (
-        <span
-          title="FNB Pay2Cell / Instant EFT"
-          className={`${dims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#009999] shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]`}
-        >
-          <svg viewBox="0 0 56 36" className="w-full h-full" aria-hidden="true">
-            <rect width="56" height="36" fill="#009999" />
-            <circle cx="15" cy="18" r="8" fill="#FA9D1E" />
-            <path d="M15 23V16M11.5 16.5C13 14.5 17 14.5 18.5 16.5" stroke="#003D3D" strokeWidth="1.8" strokeLinecap="round" />
-            <text
-              x="26"
-              y="19"
-              fill="#FFFFFF"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontSize="10.5"
-            >
-              FNB
-            </text>
-            <text
-              x="26"
-              y="26.5"
-              fill="#E0F7FA"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="700"
-              fontSize="5.4"
-            >
-              PAY2CELL
-            </text>
-          </svg>
+        <span title="FNB Pay2Cell / Instant EFT" className={`${baseBox} gap-1`}>
+          <img
+            src={LOGO_ASSETS.fnb}
+            alt="FNB"
+            className={`${size === 'xs' ? 'h-4 w-4' : size === 'sm' ? 'h-5 w-5' : 'h-6 w-6'} object-contain shrink-0`}
+          />
+          <span
+            className={`font-display font-extrabold tracking-tight text-[#008C8F] leading-none ${
+              size === 'xs' ? 'text-[9.5px]' : size === 'sm' ? 'text-[11px]' : 'text-xs'
+            }`}
+          >
+            FNB
+          </span>
         </span>
       );
 
     case 'visa_mastercard':
     case 'card':
       return (
-        <span
-          title="Visa & Mastercard"
-          className={`${dims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-[#0F172A] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.08)]`}
-        >
-          <svg viewBox="0 0 56 36" className="w-full h-full" aria-hidden="true">
-            <rect width="56" height="36" fill="#0F172A" />
-            <text
-              x="5.5"
-              y="21"
-              fill="#FFFFFF"
-              fontFamily="Plus Jakarta Sans, sans-serif"
-              fontWeight="800"
-              fontStyle="italic"
-              fontSize="9.5"
-            >
-              VISA
-            </text>
-            <circle cx="38" cy="18" r="6.2" fill="#EB001B" />
-            <circle cx="45.5" cy="18" r="6.2" fill="#F79E1B" fillOpacity="0.92" />
-          </svg>
+        <span title="Visa & Mastercard" className={`${baseBox} gap-1.5`}>
+          <img
+            src={LOGO_ASSETS.visa}
+            alt="Visa"
+            className={`${size === 'xs' ? 'h-2.5' : size === 'sm' ? 'h-3' : 'h-3.5'} w-auto object-contain`}
+          />
+          <img
+            src={LOGO_ASSETS.mastercard}
+            alt="Mastercard"
+            className={`${size === 'xs' ? 'h-3.5' : size === 'sm' ? 'h-4' : 'h-5'} w-auto object-contain`}
+          />
         </span>
       );
 
@@ -315,7 +224,7 @@ export const PaymentRailLogo: React.FC<{
       return (
         <span
           title="Local payment"
-          className={`${dims} inline-flex items-center justify-center shrink-0 bg-slate-100 border border-slate-200 text-[10px] font-mono font-semibold text-slate-700`}
+          className={`${boxDims} inline-flex items-center justify-center shrink-0 bg-slate-100 border border-slate-200 text-[10px] font-mono font-semibold text-slate-700`}
         >
           {rail === 'cash' ? 'CASH' : 'MOMO'}
         </span>
@@ -323,7 +232,7 @@ export const PaymentRailLogo: React.FC<{
   }
 };
 
-// Compact visual strip showing accepted local payment logos under DiscHub
+// Compact visual strip showing accepted real local payment logos under DiscHub
 export const DiscHubAcceptedStrip: React.FC<{
   rails?: DiscHubLocalRail[];
   size?: 'xs' | 'sm';
@@ -377,14 +286,15 @@ export const DiscHubCheckoutModal: React.FC<DiscHubCheckoutModalProps> = ({
 
   useEffect(() => {
     if (open) {
-      setSelectedRail(rails[0]);
+      setSelectedRail(enabledRails[0] ?? ALL_DISCHUB_RAILS[0]);
       setAmount(String(defaultAmount));
       setPayerPhone(tenantPhone);
       setErrors({});
     }
-  }, [open, defaultAmount, tenantPhone, rails]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, defaultAmount, tenantPhone]);
 
-  const railMeta = DISCHUB_RAIL_META[selectedRail];
+  const railMeta = DISCHUB_RAIL_META[selectedRail] ?? DISCHUB_RAIL_META[ALL_DISCHUB_RAILS[0]];
   const parsedAmount = Number(amount) || 0;
 
   const validateAmount = (v: string) => {
@@ -445,6 +355,7 @@ export const DiscHubCheckoutModal: React.FC<DiscHubCheckoutModalProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {rails.map((rail) => {
               const meta = DISCHUB_RAIL_META[rail];
+              if (!meta) return null;
               const active = selectedRail === rail;
               return (
                 <button

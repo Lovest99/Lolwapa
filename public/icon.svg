@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="lolwapaU" x1="310" y1="322" x2="714" y2="742" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#C96426" />
+      <stop offset="52%" stop-color="#753B18" />
+      <stop offset="100%" stop-color="#1E1108" />
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#F7EBD8" />
+  <path
+    d="M311 322H391V604C391 645 424 676 465 676H559C600 676 633 645 633 604V322H713V604C713 688 646 742 560 742H464C378 742 311 688 311 604V322Z"
+    fill="url(#lolwapaU)"
+  />
+  <path
+    d="M512 438L454 474V568H570V474L512 438Z"
+    fill="#C66227"
+  />
+</svg>

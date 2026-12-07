@@ -26,6 +26,8 @@ import {
   Button,
   DiscHubLogo,
   Input,
+  LolwapaLogo,
+  PWAInstallButton,
   PaymentRailLogo,
   Select,
   useToast,
@@ -76,12 +78,9 @@ export const LandingPage: React.FC = () => {
       {/* Strict 3-Zone Top Bar Contract */}
       <header className="sticky top-0 z-40 h-16 bg-slate-950/90 backdrop-blur-md border-b border-white/10">
         <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
-          {/* Zone 1: Single clean wordmark */}
-          <Link
-            to="/"
-            className="font-display font-bold text-xl tracking-tight text-white whitespace-nowrap shrink-0"
-          >
-            Lolwapa
+          {/* Zone 1: Official Lolwapa logo & wordmark */}
+          <Link to="/" className="whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity">
+            <LolwapaLogo size="sm" tone="light" />
           </Link>
 
           {/* Zone 2: 4 concise single-line nav links */}
@@ -145,9 +144,10 @@ export const LandingPage: React.FC = () => {
                 </h1>
 
                 <p className="text-base sm:text-lg text-slate-200/90 max-w-xl leading-relaxed">
-                  Collect rent via Orange Money, MyZaka, Smega, Paynow, EcoCash, and FNB Pay2Cell
-                  through DiscHub. Dispatch maintenance contractors against live SLAs and run
-                  multiple estate agencies from one multi-tenant Super Admin console.
+                  Collect rent via Orange Money, MyZaka, Smega, EcoCash, InnBucks, O&apos;mari,
+                  ZimSwitch, Paynow, and FNB Pay2Cell through DiscHub. Dispatch maintenance
+                  contractors against live SLAs and run multiple estate agencies from one
+                  multi-tenant Super Admin console.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
@@ -186,13 +186,16 @@ export const LandingPage: React.FC = () => {
               <div className="lg:col-span-5 flex flex-col justify-end">
                 <div className="rounded-3xl bg-slate-950/75 backdrop-blur-xl border border-white/15 p-5 sm:p-6 shadow-2xl space-y-5">
                   <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
-                    <div>
-                      <p className="text-xs text-slate-400">Active workspace</p>
-                      <p className="font-display font-bold text-base text-white mt-0.5">
-                        Kalahari Estates · Gaborone
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <LolwapaLogo size="sm" showWordmark={false} tone="light" />
+                      <div className="min-w-0">
+                        <p className="text-xs text-slate-400">Active workspace</p>
+                        <p className="font-display font-bold text-base text-white mt-0.5 truncate">
+                          Kalahari Estates · Gaborone
+                        </p>
+                      </div>
                     </div>
-                    <span className="text-xs font-mono text-teal-300">94.2% collected</span>
+                    <span className="text-xs font-mono text-teal-300 shrink-0">94.2% collected</span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3">
@@ -340,20 +343,20 @@ export const LandingPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                {ALL_DISCHUB_RAILS.slice(0, 6).map((rail) => {
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                {ALL_DISCHUB_RAILS.map((rail) => {
                   const meta = DISCHUB_RAIL_META[rail];
                   return (
                     <div
                       key={rail}
-                      className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 flex items-center gap-2.5"
+                      className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-3 flex flex-col items-center justify-center text-center gap-2 hover:bg-white hover:border-slate-300 transition-colors"
                     >
                       <PaymentRailLogo rail={rail} size="sm" />
-                      <div className="min-w-0">
+                      <div className="min-w-0 w-full">
                         <p className="text-xs font-semibold text-slate-950 truncate">
                           {meta.shortName}
                         </p>
-                        <p className="text-[11px] text-slate-500 truncate">{meta.settlement}</p>
+                        <p className="text-[10px] text-slate-500 truncate">{meta.settlement}</p>
                       </div>
                     </div>
                   );
@@ -362,7 +365,7 @@ export const LandingPage: React.FC = () => {
 
               <div className="pt-2 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
                 <span className="text-xs text-slate-500">
-                  Also supports Visa & Mastercard 3D Secure plus manual bank slip verification.
+                  Real-time DiscHub webhooks + manual bank slip proof verification.
                 </span>
                 <Link
                   to="/t/tok_thabo_1a"
@@ -623,11 +626,11 @@ export const LandingPage: React.FC = () => {
       <footer className="bg-white border-t border-slate-200/80">
         <div className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
           <div className="flex items-center gap-3">
-            <span className="font-display font-bold text-sm text-slate-950">Lolwapa</span>
+            <LolwapaLogo size="xs" />
             <span>·</span>
             <span>Gaborone · Harare · Johannesburg</span>
           </div>
-          <div className="flex flex-wrap items-center gap-5">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <Link to="/app" className="hover:text-slate-900">
               Manager Dashboard
             </Link>
@@ -640,6 +643,7 @@ export const LandingPage: React.FC = () => {
             <Link to="/super-admin" className="hover:text-slate-900">
               Super Admin
             </Link>
+            <PWAInstallButton compact />
           </div>
         </div>
       </footer>

@@ -25,7 +25,15 @@ import {
   X,
 } from 'lucide-react';
 import { lolwapaApi } from '../../packages/core/api-client/lolwapa';
-import { Button, Checkbox, Input, Modal, useToast } from '../../packages/ui';
+import {
+  Button,
+  Checkbox,
+  Input,
+  LolwapaLogo,
+  Modal,
+  PWAInstallButton,
+  useToast,
+} from '../../packages/ui';
 
 interface NavItemDef {
   to: string;
@@ -281,25 +289,8 @@ export const DashboardShell: React.FC = () => {
       <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/90 z-30">
         {/* Brand Row */}
         <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-200/80">
-          <Link to="/" className="flex items-center gap-2.5 min-w-0 group">
-            {org.logoUrl ? (
-              <img
-                src={org.logoUrl}
-                alt={org.name}
-                referrerPolicy="no-referrer"
-                className="h-7 w-7 rounded-xl object-cover border border-slate-200 shrink-0"
-              />
-            ) : (
-              <div
-                className="h-7 w-7 rounded-xl flex items-center justify-center text-white font-display font-bold text-sm shrink-0 shadow-xs"
-                style={{ background: 'var(--brand-gradient)' }}
-              >
-                L
-              </div>
-            )}
-            <span className="font-display font-bold text-base tracking-tight text-slate-950 truncate group-hover:opacity-80 transition-opacity">
-              Lolwapa
-            </span>
+          <Link to="/" className="flex items-center min-w-0 group hover:opacity-85 transition-opacity">
+            <LolwapaLogo size="sm" />
           </Link>
           <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400">
             {org.currency}
@@ -383,7 +374,7 @@ export const DashboardShell: React.FC = () => {
           {renderGroup('Operations', ADMIN_NAV)}
         </nav>
 
-        {/* Platform Footer: Super Admin + Portals/QA */}
+        {/* Platform Footer: Super Admin + Install App + Portals/QA */}
         <div className="p-3 border-t border-slate-200/80 space-y-1.5 bg-slate-50/50">
           <Link
             to="/super-admin"
@@ -398,6 +389,7 @@ export const DashboardShell: React.FC = () => {
             </span>
             <span className="text-[10px] font-mono text-teal-200">{organizations.length}</span>
           </Link>
+          <PWAInstallButton compact fullWidth />
           <button
             type="button"
             onClick={() => setQaOpen(true)}
@@ -544,11 +536,10 @@ export const DashboardShell: React.FC = () => {
           <div className="flex items-center gap-2 text-sm min-w-0">
             <Link
               to="/"
-              className="lg:hidden h-7 w-7 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs shrink-0"
-              style={{ background: 'var(--brand-gradient)' }}
+              className="lg:hidden inline-flex items-center shrink-0"
               aria-label="Lolwapa home"
             >
-              L
+              <LolwapaLogo size="sm" showWordmark={false} />
             </Link>
             <Link
               to="/app"
