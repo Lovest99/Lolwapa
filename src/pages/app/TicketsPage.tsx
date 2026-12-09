@@ -358,7 +358,7 @@ export const TicketsPage: React.FC = () => {
       </div>
 
       {/* Filters */}
-      <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="surface-card p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
           <Select
             aria-label="Filter by property"

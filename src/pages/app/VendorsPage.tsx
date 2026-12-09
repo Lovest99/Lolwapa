@@ -159,7 +159,7 @@ export const VendorsPage: React.FC = () => {
           <Skeleton className="h-7 w-36" />
           <Skeleton className="h-10 w-32" />
         </div>
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-3">
+        <div className="surface-card p-4 space-y-3">
           {[1, 2, 3, 4].map((n) => (
             <Skeleton key={n} className="h-12 w-full" />
           ))}
@@ -219,7 +219,7 @@ export const VendorsPage: React.FC = () => {
               return (
                 <div
                   key={v.id}
-                  className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-4 space-y-3.5"
+                  className="surface-card surface-interactive p-4 space-y-3.5"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
@@ -268,7 +268,7 @@ export const VendorsPage: React.FC = () => {
           </div>
 
           {/* Desktop Table (md+) */}
-          <div className="hidden md:block bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl overflow-hidden">
+          <div className="hidden md:block surface-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>

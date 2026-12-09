@@ -59,7 +59,7 @@ export const VendorPortalPage: React.FC = () => {
         <div className="space-y-4">
           <Skeleton className="h-6 w-48" />
           {[1, 2].map((n) => (
-            <div key={n} className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3">
+            <div key={n} className="surface-card p-5 space-y-3">
               <Skeleton className="h-5 w-40" />
               <Skeleton className="h-4 w-full" />
               <Skeleton className="h-32 w-full rounded-xl" />
@@ -262,7 +262,7 @@ export const VendorPortalPage: React.FC = () => {
               return (
                 <article
                   key={t.id}
-                  className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-5 space-y-4"
+                  className="surface-card p-5 space-y-4"
                 >
                   {/* Top metadata */}
                   <div className="flex items-start justify-between gap-3">
@@ -296,7 +296,7 @@ export const VendorPortalPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => copyAddress(t.propertyAddress)}
-                          className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-lg border border-slate-200 text-slate-700 hover:bg-slate-50 font-medium cursor-pointer"
+                          className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-slate-200/95 bg-white text-slate-700 hover:bg-slate-50 hover:border-slate-300 font-medium transition-colors cursor-pointer"
                         >
                           <Copy className="h-3.5 w-3.5" />
                           Copy address
@@ -305,7 +305,7 @@ export const VendorPortalPage: React.FC = () => {
                       {t.tenantPhone && (
                         <a
                           href={`tel:${t.tenantPhone}`}
-                          className="inline-flex items-center gap-1.5 min-h-[36px] px-2.5 rounded-lg border border-slate-200 font-medium hover:bg-slate-50"
+                          className="inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-xl border border-slate-200/95 bg-white font-medium hover:bg-slate-50 hover:border-slate-300 transition-colors"
                           style={{ color: 'var(--brand-color)' }}
                         >
                           <Phone className="h-3.5 w-3.5" />

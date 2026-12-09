@@ -279,15 +279,15 @@ function createKalahariWorkspace(): LolwapaState {
   ];
 
   const tenants: Tenant[] = [
-    { id: 'ten_thabo', fullName: 'Thabo Molefe', phone: '+267 71 442 890', email: 'thabo.molefe@botsnet.bw', propertyId: 'prop_kgale', unitId: 'u_kv_1a', leaseStart: '2026-01-01', leaseEnd: '2026-12-31', monthlyRent: 7500, status: 'active', portalToken: 'tok_thabo_1a', autoRemindWhatsapp: true },
-    { id: 'ten_neo', fullName: 'Neo Kgathi', phone: '+267 72 881 304', email: 'neo.kgathi@gmail.com', propertyId: 'prop_kgale', unitId: 'u_kv_1b', leaseStart: '2026-03-01', leaseEnd: '2027-02-28', monthlyRent: 7500, status: 'active', portalToken: 'tok_neo_1b', autoRemindWhatsapp: true },
-    { id: 'ten_lorato', fullName: 'Lorato Ndlovu', phone: '+267 74 219 551', email: 'lorato.ndlovu@workmail.co.bw', propertyId: 'prop_kgale', unitId: 'u_kv_2a', leaseStart: '2025-11-01', leaseEnd: '2026-10-31', monthlyRent: 9200, status: 'notice', portalToken: 'tok_lorato_2a' },
-    { id: 'ten_dintle', fullName: 'Dintle Moeng', phone: '+267 71 903 118', email: 'dintle.moeng@gmail.com', propertyId: 'prop_kgale', unitId: 'u_kv_3a', leaseStart: '2026-02-01', leaseEnd: '2027-01-31', monthlyRent: 7800, status: 'active', portalToken: 'tok_dintle_3a' },
-    { id: 'ten_tumelo', fullName: 'Tumelo Sebego', phone: '+267 75 612 009', email: 'tumelo.sebego@debswana.bw', propertyId: 'prop_phakalane', unitId: 'u_pg_101', leaseStart: '2026-01-15', leaseEnd: '2027-01-14', monthlyRent: 11500, status: 'active', portalToken: 'tok_tumelo_101' },
-    { id: 'ten_boitumelo', fullName: 'Boitumelo Ratlou', phone: '+267 71 334 776', email: 'boitumelo.r@gmail.com', propertyId: 'prop_phakalane', unitId: 'u_pg_102', leaseStart: '2026-04-01', leaseEnd: '2027-03-31', monthlyRent: 11500, status: 'active', portalToken: 'tok_boitumelo_102' },
-    { id: 'ten_onkokame', fullName: 'Onkokame Masire', phone: '+267 76 502 441', email: 'onkokame@masirearch.co.bw', propertyId: 'prop_phakalane', unitId: 'u_pg_103', leaseStart: '2025-09-01', leaseEnd: '2027-08-31', monthlyRent: 14000, status: 'active', portalToken: 'tok_onkokame_103' },
+    { id: 'ten_thabo', fullName: 'Thabo Molefe', phone: '+267 71 442 890', email: 'thabo.molefe@botsnet.bw', propertyId: 'prop_kgale', unitId: 'u_kv_1a', leaseStart: '2026-06-01', leaseEnd: '2027-05-31', monthlyRent: 7500, status: 'active', portalToken: 'tok_thabo_1a', autoRemindWhatsapp: true },
+    { id: 'ten_neo', fullName: 'Neo Kgathi', phone: '+267 72 881 304', email: 'neo.kgathi@gmail.com', propertyId: 'prop_kgale', unitId: 'u_kv_1b', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', monthlyRent: 7500, status: 'active', portalToken: 'tok_neo_1b', autoRemindWhatsapp: true },
+    { id: 'ten_lorato', fullName: 'Lorato Ndlovu', phone: '+267 74 219 551', email: 'lorato.ndlovu@workmail.co.bw', propertyId: 'prop_kgale', unitId: 'u_kv_2a', leaseStart: '2026-11-01', leaseEnd: '2027-10-31', monthlyRent: 9200, status: 'notice', portalToken: 'tok_lorato_2a' },
+    { id: 'ten_dintle', fullName: 'Dintle Moeng', phone: '+267 71 903 118', email: 'dintle.moeng@gmail.com', propertyId: 'prop_kgale', unitId: 'u_kv_3a', leaseStart: '2026-08-01', leaseEnd: '2027-07-31', monthlyRent: 7800, status: 'active', portalToken: 'tok_dintle_3a' },
+    { id: 'ten_tumelo', fullName: 'Tumelo Sebego', phone: '+267 75 612 009', email: 'tumelo.sebego@debswana.bw', propertyId: 'prop_phakalane', unitId: 'u_pg_101', leaseStart: '2026-09-15', leaseEnd: '2027-09-14', monthlyRent: 11500, status: 'active', portalToken: 'tok_tumelo_101' },
+    { id: 'ten_boitumelo', fullName: 'Boitumelo Ratlou', phone: '+267 71 334 776', email: 'boitumelo.r@gmail.com', propertyId: 'prop_phakalane', unitId: 'u_pg_102', leaseStart: '2026-10-01', leaseEnd: '2027-09-30', monthlyRent: 11500, status: 'active', portalToken: 'tok_boitumelo_102' },
+    { id: 'ten_onkokame', fullName: 'Onkokame Masire', phone: '+267 76 502 441', email: 'onkokame@masirearch.co.bw', propertyId: 'prop_phakalane', unitId: 'u_pg_103', leaseStart: '2026-09-01', leaseEnd: '2028-08-31', monthlyRent: 14000, status: 'active', portalToken: 'tok_onkokame_103' },
     { id: 'ten_refilwe', fullName: 'Refilwe Gaobakwe', phone: '+267 72 410 982', email: 'refilwe.g@gmail.com', propertyId: 'prop_ext9', unitId: 'u_e9_g1', leaseStart: '2026-05-01', leaseEnd: '2027-04-30', monthlyRent: 8400, status: 'active', portalToken: 'tok_refilwe_g1' },
-    { id: 'ten_pako', fullName: 'Pako Morapedi', phone: '+267 73 118 640', email: 'pako.morapedi@biust.ac.bw', propertyId: 'prop_ext9', unitId: 'u_e9_g2', leaseStart: '2026-01-01', leaseEnd: '2026-12-31', monthlyRent: 8400, status: 'active', portalToken: 'tok_pako_g2' },
+    { id: 'ten_pako', fullName: 'Pako Morapedi', phone: '+267 73 118 640', email: 'pako.morapedi@biust.ac.bw', propertyId: 'prop_ext9', unitId: 'u_e9_g2', leaseStart: '2026-11-01', leaseEnd: '2027-10-31', monthlyRent: 8400, status: 'active', portalToken: 'tok_pako_g2' },
   ];
 
   const leases: Lease[] = tenants.map((t, idx) => ({
@@ -767,7 +767,7 @@ function createOkavangoWorkspace(): LolwapaState {
   const tenants: Tenant[] = [
     { id: 'ten_okv_1', fullName: 'Mphoetsile Banda', phone: '+267 72 304 119', email: 'mpho.banda@gmail.com', propertyId: propId, unitId: 'u_okv_1', leaseStart: '2026-02-01', leaseEnd: '2027-01-31', monthlyRent: 9800, status: 'active', portalToken: 'tok_okv_401' },
     { id: 'ten_okv_2', fullName: 'Kgomotso Pilane', phone: '+267 71 802 440', email: 'kpilane@fnb.co.bw', propertyId: propId, unitId: 'u_okv_2', leaseStart: '2026-03-01', leaseEnd: '2027-02-28', monthlyRent: 9800, status: 'active', portalToken: 'tok_okv_402' },
-    { id: 'ten_okv_3', fullName: 'Oratile Setlhare', phone: '+267 74 510 229', email: 'oratile@setlharelaw.bw', propertyId: propId, unitId: 'u_okv_3', leaseStart: '2025-12-01', leaseEnd: '2026-11-30', monthlyRent: 16500, status: 'active', portalToken: 'tok_okv_501' },
+    { id: 'ten_okv_3', fullName: 'Oratile Setlhare', phone: '+267 74 510 229', email: 'oratile@setlharelaw.bw', propertyId: propId, unitId: 'u_okv_3', leaseStart: '2026-12-01', leaseEnd: '2027-11-30', monthlyRent: 16500, status: 'active', portalToken: 'tok_okv_501' },
   ];
 
   return {

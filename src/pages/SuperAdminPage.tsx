@@ -273,7 +273,7 @@ export const SuperAdminPage: React.FC = () => {
 
   if (loading && !data) {
     return (
-      <div className="min-h-screen bg-[#F4F6F9] p-6 max-w-6xl mx-auto space-y-6">
+      <div className="min-h-screen bg-[#F6F7F9] p-6 max-w-6xl mx-auto space-y-6">
         <Skeleton className="h-14 w-full rounded-2xl" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {[1, 2, 3, 4].map((n) => (
@@ -287,7 +287,7 @@ export const SuperAdminPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#F4F6F9] p-6 flex items-center justify-center">
+      <div className="min-h-screen bg-[#F6F7F9] p-6 flex items-center justify-center">
         <EmptyState
           title="Could not load Super Admin console"
           description={error ?? 'Retry loading multi-tenant platform metrics.'}
@@ -299,7 +299,7 @@ export const SuperAdminPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] flex flex-col">
+    <div className="min-h-screen bg-[#F6F7F9] flex flex-col">
       {/* Compact Dark Gradient Super Admin Top Bar */}
       <header className="sticky top-0 z-30 h-14 bg-gradient-to-r from-slate-950 via-[#0A2527] to-slate-900 border-b border-white/10 text-white">
         <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">

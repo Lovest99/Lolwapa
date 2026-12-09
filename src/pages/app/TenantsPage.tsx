@@ -28,10 +28,10 @@ import {
 import { useLolwapaQuery } from '../../hooks/useLolwapaData';
 
 const SAMPLE_CSV = `full_name,phone,email,property_name,unit_label,lease_start,lease_end,monthly_rent
-Gorata Modise,+267 71 890 442,gorata@example.com,Kgale View Courtyard,Unit 2B,2026-12-01,2027-11-30,5800
-Thabo Molefe,+267 71 442 890,thabo.updated@botsnet.bw,Kgale View Courtyard,Unit 1A,2026-12-01,2027-11-30,7800
-Bakang Tsheko,+267 74 510 223,bakang@example.com,Phakalane Gardens,Townhouse 104,2026-12-15,2027-12-14,11500
-Kefilwe Oagile,+267 72 190 778,kefilwe@example.com,Unlisted Complex,Unit 9,2026-12-01,2027-11-30,6400`;
+Gorata Modise,+267 71 890 442,gorata@example.com,Kgale View Courtyard,Unit 2B,2027-01-01,2027-12-31,5800
+Thabo Molefe,+267 71 442 890,thabo.updated@botsnet.bw,Kgale View Courtyard,Unit 1A,2027-01-01,2027-12-31,7800
+Bakang Tsheko,+267 74 510 223,bakang@example.com,Phakalane Gardens,Townhouse 104,2027-01-15,2028-01-14,11500
+Kefilwe Oagile,+267 72 190 778,kefilwe@example.com,Unlisted Complex,Unit 9,2027-01-01,2027-12-31,6400`;
 
 export const TenantsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -260,7 +260,7 @@ export const TenantsPage: React.FC = () => {
             <Skeleton className="h-10 w-28" />
           </div>
         </div>
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-3">
+        <div className="surface-card p-4 space-y-3">
           {[1, 2, 3, 4, 5].map((n) => (
             <Skeleton key={n} className="h-12 w-full" />
           ))}
@@ -339,7 +339,7 @@ export const TenantsPage: React.FC = () => {
       ) : (
         <>
           {/* Filters & Bulk Action */}
-          <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="surface-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
               <Input
                 placeholder="Search tenant, phone, or unit..."
@@ -423,7 +423,7 @@ export const TenantsPage: React.FC = () => {
                           setActiveTenant(tenant);
                         }
                       }}
-                      className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-4 space-y-3 active:bg-slate-50 transition-colors cursor-pointer"
+                      className="surface-interactive p-4 space-y-3 active:bg-slate-50 cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex items-start gap-2.5 min-w-0">
@@ -463,7 +463,7 @@ export const TenantsPage: React.FC = () => {
               </div>
 
               {/* Desktop High-Density Table (md+) */}
-              <div className="hidden md:block bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl overflow-hidden">
+              <div className="hidden md:block surface-card overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
                     <thead>

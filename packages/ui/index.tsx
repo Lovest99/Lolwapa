@@ -18,7 +18,14 @@ export {
   TenantStatusPill,
 } from './StatusPill';
 export { Modal, Drawer } from './Overlay';
-export { Skeleton, EmptyState, ToastProvider, useToast, type EmptyStateProps } from './Feedback';
+export {
+  Skeleton,
+  EmptyState,
+  OfflineIndicator,
+  ToastProvider,
+  useToast,
+  type EmptyStateProps,
+} from './Feedback';
 export { Tabs, type TabOption, type TabsProps } from './Tabs';
 export { KanbanBoard, type KanbanTicketItem, type KanbanBoardProps } from './KanbanBoard';
 export { PhotoUpload, type UploadedPhoto, type PhotoUploadProps } from './PhotoUpload';

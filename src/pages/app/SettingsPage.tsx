@@ -212,7 +212,7 @@ export const SettingsPage: React.FC = () => {
       <div className="space-y-6">
         <Skeleton className="h-7 w-36" />
         <Skeleton className="h-10 w-80" />
-        <div className="bg-white border border-slate-200 rounded-xl p-6 space-y-4">
+        <div className="surface-card p-6 space-y-4">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-10 w-44" />
@@ -257,7 +257,7 @@ export const SettingsPage: React.FC = () => {
       {tab === 'org' && (
         <form
           onSubmit={handleSaveOrg}
-          className="bg-white border border-slate-200/80 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-5"
+          className="surface-card p-5 sm:p-6 space-y-5"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
@@ -310,7 +310,7 @@ export const SettingsPage: React.FC = () => {
                     setOrgForm({ ...orgForm, brandColor: e.target.value });
                     validateOrgField('brandColor', e.target.value);
                   }}
-                  className="h-11 sm:h-10 w-12 rounded-lg border border-slate-200 p-1 bg-white cursor-pointer"
+                  className="h-11 sm:h-10 w-12 rounded-xl border border-slate-200/95 p-1 bg-white cursor-pointer"
                 />
                 <div className="flex-1">
                   <Input
@@ -385,7 +385,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* Rent Reminder Sequence Editor */}
       {tab === 'rent' && (
-        <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-5">
+        <div className="surface-card p-5 sm:p-6 space-y-5">
           <div>
             <h2 className="text-base font-semibold text-slate-950">Automated reminder sequence</h2>
             <p className="text-sm text-slate-500 mt-0.5">
@@ -475,7 +475,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* SLA Per-Urgency Editor */}
       {tab === 'sla' && (
-        <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] p-5 sm:p-6 space-y-5">
+        <div className="surface-card p-5 sm:p-6 space-y-5">
           <div>
             <h2 className="text-base font-semibold text-slate-950">Maintenance SLA targets</h2>
             <p className="text-sm text-slate-500 mt-0.5">
@@ -585,7 +585,7 @@ export const SettingsPage: React.FC = () => {
 
       {/* Team Roles & Invites */}
       {tab === 'team' && (
-        <div className="bg-white border border-slate-200/80 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.03)] overflow-hidden">
+        <div className="surface-card overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-semibold text-slate-950">Team members</h2>

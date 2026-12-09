@@ -145,7 +145,7 @@ export const PropertiesPage: React.FC = () => {
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {[1, 2, 3].map((n) => (
-            <div key={n} className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden">
+            <div key={n} className="surface-card overflow-hidden">
               <Skeleton className="h-44 w-full rounded-none" />
               <div className="p-5 space-y-3">
                 <Skeleton className="h-5 w-44" />
@@ -233,7 +233,7 @@ export const PropertiesPage: React.FC = () => {
               <Link
                 key={prop.id}
                 to={`/app/properties/${prop.id}`}
-                className="group bg-white border border-slate-200/90 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)] hover:shadow-sm rounded-2xl overflow-hidden flex flex-col transition-all"
+                className="group surface-interactive overflow-hidden flex flex-col"
               >
                 <div className="aspect-[16/9] bg-slate-100 relative overflow-hidden">
                   {prop.imageUrl ? (

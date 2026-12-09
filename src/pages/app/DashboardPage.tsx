@@ -102,23 +102,23 @@ export const DashboardPage: React.FC = () => {
           </div>
           <Skeleton className="h-10 w-36" />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
           {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3">
+            <div key={n} className="surface-card p-5 space-y-3">
               <Skeleton className="h-4 w-28" />
               <Skeleton className="h-8 w-36" />
               <Skeleton className="h-3 w-full" />
             </div>
           ))}
         </div>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-5 surface-card p-5 space-y-3">
             <Skeleton className="h-5 w-36" />
             <Skeleton className="h-11 w-full" />
             <Skeleton className="h-11 w-full" />
             <Skeleton className="h-11 w-full" />
           </div>
-          <div className="lg:col-span-7 bg-white border border-slate-200/90 rounded-2xl p-5 space-y-3">
+          <div className="lg:col-span-7 surface-card p-5 space-y-3">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-16 w-full" />
             <Skeleton className="h-16 w-full" />
@@ -189,9 +189,9 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* 4 StatCards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
         {/* 1. Occupancy % (ring) */}
-        <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-5 flex items-center justify-between gap-4">
+        <div className="surface-card p-5 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500">Portfolio occupancy</p>
             <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 mt-1">
@@ -207,7 +207,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* 2. Collected vs Due this month (bar) */}
-        <div className="surface-tint-brand border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-5 flex flex-col justify-between">
+        <div className="surface-card surface-tint-brand p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-slate-600">Collected vs due</p>
@@ -239,7 +239,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* 3. Open tickets by urgency (clickable stacked chips) */}
-        <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-5 flex flex-col justify-between">
+        <div className="surface-card p-5 flex flex-col justify-between">
           <div className="flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-slate-500">Open tickets</p>
@@ -271,7 +271,7 @@ export const DashboardPage: React.FC = () => {
         </div>
 
         {/* 4. Cash collected last 7d (interactive bars) */}
-        <div className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-5 flex flex-col justify-between">
+        <div className="surface-card p-5 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-slate-500">Cash collected (7d)</p>
@@ -332,9 +332,9 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* Ageing Table & Needs Attention */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         {/* Ageing table: 0-7 / 8-30 / 31+ */}
-        <section className="lg:col-span-5 bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl overflow-hidden">
+        <section className="lg:col-span-5 surface-card overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-slate-950">Arrears ageing</h2>
@@ -410,7 +410,7 @@ export const DashboardPage: React.FC = () => {
         </section>
 
         {/* Needs attention: SLA-breached tickets & invoices overdue >7d */}
-        <section className="lg:col-span-7 bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl overflow-hidden">
+        <section className="lg:col-span-7 surface-card overflow-hidden">
           <div className="px-5 py-4 border-b border-slate-200/80 flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-slate-950">Needs attention</h2>

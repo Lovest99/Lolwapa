@@ -61,7 +61,7 @@ export const StatementsPage: React.FC = () => {
           <Skeleton className="h-7 w-44" />
           <Skeleton className="h-10 w-44" />
         </div>
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4 space-y-3">
+        <div className="surface-card p-4 space-y-3">
           {[1, 2, 3].map((n) => (
             <Skeleton key={n} className="h-12 w-full" />
           ))}
@@ -110,7 +110,7 @@ export const StatementsPage: React.FC = () => {
             aria-label="Statement month"
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className="min-h-[44px] sm:min-h-[40px] rounded-lg border border-slate-200 bg-white px-3 text-base sm:text-sm font-mono text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)]"
+            className="min-h-[44px] sm:min-h-[40px] rounded-xl border border-slate-200/95 bg-white px-3 text-base sm:text-sm font-mono text-slate-900 shadow-[0_1px_2px_rgba(15,23,42,0.03)] transition-[border-color,box-shadow] duration-150 hover:border-slate-300 focus:outline-none focus:border-[var(--brand-color)] focus:ring-3 focus:ring-[var(--brand-color-ring)]"
           />
           <Button loading={generating} onClick={handleGenerate}>
             <RefreshCw className="h-4 w-4" />
@@ -131,7 +131,7 @@ export const StatementsPage: React.FC = () => {
         <>
           {/* Mobile Summary + Native Cards (< md / 375px) */}
           <div className="md:hidden space-y-3">
-            <div className="bg-white border border-slate-200/90 rounded-2xl p-4 grid grid-cols-2 gap-3">
+            <div className="surface-card surface-tint-brand p-4 grid grid-cols-2 gap-3">
               <div>
                 <p className="text-xs text-slate-500">Portfolio collected</p>
                 <p className="text-base font-bold font-mono tabular-nums text-emerald-700 mt-0.5">
@@ -149,7 +149,7 @@ export const StatementsPage: React.FC = () => {
             {statements.map((st) => (
               <div
                 key={st.id}
-                className="bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl p-4 space-y-3"
+                className="surface-card p-4 space-y-3"
               >
                 <div>
                   <p className="text-base font-semibold text-slate-950">{st.propertyName}</p>
@@ -205,7 +205,7 @@ export const StatementsPage: React.FC = () => {
           </div>
 
           {/* Desktop Table (md+) */}
-          <div className="hidden md:block bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-2xl overflow-hidden">
+          <div className="hidden md:block surface-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>

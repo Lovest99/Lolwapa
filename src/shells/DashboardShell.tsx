@@ -3,7 +3,7 @@
 // - Desktop (lg+): Compact 248px sidebar with multi-tenant workspace switcher, gradient brand emblem, live counts, Cmd/Ctrl+K Quick Jump, Super Admin link
 // - Mobile (<lg / 375px): Compact 52px top bar + 56px thumb-zone bottom tab bar (<= 13.5% total sticky height) + More drawer with workspace switcher
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -88,23 +88,39 @@ export const DashboardShell: React.FC = () => {
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [quickQuery, setQuickQuery] = useState('');
   const [, setTick] = useState(0);
+  const workspaceMenuRef = useRef<HTMLDivElement>(null);
 
   // Subscribe to store so nav counts, active workspace, and org brand stay live
   useEffect(() => {
     return lolwapaApi.subscribe(() => setTick((n) => n + 1));
   }, []);
 
-  // Cmd/Ctrl + K Quick Jump shortcut
+  // Cmd/Ctrl + K Quick Jump shortcut & Escape handling for open popovers/sheets
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         setQuickOpen((prev) => !prev);
+      } else if (e.key === 'Escape') {
+        setWorkspaceOpen(false);
+        setMobileMenuOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Close workspace switcher on outside click
+  useEffect(() => {
+    if (!workspaceOpen) return;
+    const onDocDown = (e: MouseEvent) => {
+      if (workspaceMenuRef.current && !workspaceMenuRef.current.contains(e.target as Node)) {
+        setWorkspaceOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocDown);
+    return () => document.removeEventListener('mousedown', onDocDown);
+  }, [workspaceOpen]);
 
   const snapshot = lolwapaApi.getSnapshot();
   const organizations = lolwapaApi.getOrganizationsList();
@@ -284,11 +300,11 @@ export const DashboardShell: React.FC = () => {
     location.pathname.startsWith('/app/settings');
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] flex">
+    <div className="min-h-screen bg-[#F6F7F9] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-white border-r border-slate-200/90 z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-white border-r border-slate-950/[0.08] z-30">
         {/* Brand Row */}
-        <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-200/80">
+        <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-950/[0.06]">
           <Link to="/" className="flex items-center min-w-0 group hover:opacity-85 transition-opacity">
             <LolwapaLogo size="sm" />
           </Link>
@@ -298,11 +314,13 @@ export const DashboardShell: React.FC = () => {
         </div>
 
         {/* Compact Multi-Tenant Workspace Switcher */}
-        <div className="px-3 pt-3 pb-1 relative">
+        <div ref={workspaceMenuRef} className="px-3 pt-3 pb-1 relative">
           <button
             type="button"
+            aria-expanded={workspaceOpen}
+            aria-haspopup="menu"
             onClick={() => setWorkspaceOpen((v) => !v)}
-            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-slate-200/90 bg-slate-50/70 hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
+            className="w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border border-slate-950/[0.08] bg-slate-50/70 hover:bg-slate-100/70 transition-colors cursor-pointer text-left"
           >
             <div className="flex items-center gap-2 min-w-0">
               <span
@@ -324,7 +342,10 @@ export const DashboardShell: React.FC = () => {
           </button>
 
           {workspaceOpen && (
-            <div className="absolute left-3 right-3 top-[62px] z-40 bg-white border border-slate-200 rounded-2xl shadow-xl p-1.5 space-y-0.5">
+            <div
+              role="menu"
+              className="absolute left-3 right-3 top-[62px] z-40 bg-white border border-slate-950/[0.1] rounded-2xl shadow-[0_18px_40px_-12px_rgba(15,23,42,0.2)] p-1.5 space-y-0.5 animate-modal-in"
+            >
               <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Switch workspace
               </p>
@@ -531,7 +552,7 @@ export const DashboardShell: React.FC = () => {
 
       {/* Main Content Viewport */}
       <div className="flex-1 lg:pl-[248px] flex flex-col min-w-0">
-        <header className="sticky top-0 z-20 h-[52px] lg:h-14 bg-white/92 backdrop-blur-md border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-20 h-[52px] lg:h-14 surface-glass border-b border-slate-950/[0.07] px-4 sm:px-6 flex items-center justify-between gap-4">
           {/* Left: Brand on mobile / Breadcrumb on desktop */}
           <div className="flex items-center gap-2 text-sm min-w-0">
             <Link
@@ -584,7 +605,7 @@ export const DashboardShell: React.FC = () => {
                 setQuickOpen(true);
               }}
               aria-label="Quick search"
-              className="min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-0 sm:px-3 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-slate-50/80 hover:bg-white hover:border-slate-300 text-xs text-slate-500 transition-colors cursor-pointer"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[34px] sm:min-w-0 sm:px-3 inline-flex items-center justify-center gap-2 rounded-xl border border-slate-950/[0.09] bg-slate-50/80 hover:bg-white hover:border-slate-300 text-xs text-slate-500 transition-colors cursor-pointer"
             >
               <Search className="h-4 w-4 sm:h-3.5 sm:w-3.5 text-slate-500" />
               <span className="hidden sm:inline">Quick jump...</span>
@@ -603,7 +624,7 @@ export const DashboardShell: React.FC = () => {
       {/* Mobile Fixed Bottom Tab Bar (56px height, ergonomic thumb zone) */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200/90 pb-safe"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 surface-glass border-t border-slate-950/[0.08] pb-safe"
       >
         <div className="grid grid-cols-5 h-14 items-center">
           {MOBILE_PRIMARY_TABS.map((item) => {

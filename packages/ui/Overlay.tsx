@@ -1,7 +1,7 @@
 // packages/ui/Overlay.tsx
 // Modern Modal + Responsive Drawer (bottom sheet with grab handle on mobile, slide-over panel on desktop)
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useId } from 'react';
 import { X } from 'lucide-react';
 
 interface BaseOverlayProps {
@@ -23,6 +23,8 @@ export const Modal: React.FC<BaseOverlayProps> = ({
   footer,
   size = 'md',
 }) => {
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -47,23 +49,23 @@ export const Modal: React.FC<BaseOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-[2px] p-0 sm:p-4 animate-overlay-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/45 backdrop-blur-[3px] p-0 sm:p-4 animate-overlay-in"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="modal-title"
+      aria-labelledby={titleId}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`w-full ${widths[size]} max-h-[92vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl border border-slate-200/90 shadow-2xl overflow-hidden animate-modal-in`}
+        className={`w-full ${widths[size]} max-h-[92vh] flex flex-col bg-white rounded-t-3xl sm:rounded-2xl border border-slate-950/[0.08] shadow-[0_24px_60px_-16px_rgba(15,23,42,0.28)] overflow-hidden animate-modal-in`}
       >
         <div className="sm:hidden flex justify-center pt-2.5 pb-1">
           <div className="w-10 h-1 rounded-full bg-slate-300" aria-hidden="true" />
         </div>
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200/80">
           <div className="min-w-0">
-            <h2 id="modal-title" className="text-lg font-semibold text-slate-900 truncate">
+            <h2 id={titleId} className="text-lg font-semibold text-slate-950 truncate">
               {title}
             </h2>
             {subtitle && (
@@ -74,7 +76,7 @@ export const Modal: React.FC<BaseOverlayProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close modal"
-            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />
           </button>
@@ -99,6 +101,8 @@ export const Drawer: React.FC<BaseOverlayProps> = ({
   footer,
   size = 'md',
 }) => {
+  const titleId = useId();
+
   useEffect(() => {
     if (!open) return;
     const prevOverflow = document.body.style.overflow;
@@ -123,23 +127,23 @@ export const Drawer: React.FC<BaseOverlayProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end bg-slate-950/40 backdrop-blur-[2px] animate-overlay-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-stretch sm:justify-end bg-slate-950/40 backdrop-blur-[3px] animate-overlay-in"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="drawer-title"
+      aria-labelledby={titleId}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`w-full ${widths[size]} max-h-[92vh] sm:max-h-none sm:h-full flex flex-col bg-white rounded-t-2xl sm:rounded-none border-t sm:border-t-0 sm:border-l border-slate-200 shadow-2xl overflow-hidden animate-drawer-in`}
+        className={`w-full ${widths[size]} max-h-[92vh] sm:max-h-none sm:h-full flex flex-col bg-white rounded-t-3xl sm:rounded-none border-t sm:border-t-0 sm:border-l border-slate-950/[0.08] shadow-[0_24px_60px_-16px_rgba(15,23,42,0.28)] overflow-hidden animate-drawer-in`}
       >
         <div className="sm:hidden flex justify-center pt-2.5 pb-1">
           <div className="w-10 h-1 rounded-full bg-slate-300" aria-hidden="true" />
         </div>
         <div className="flex items-start justify-between gap-4 px-5 py-4 border-b border-slate-200/80">
           <div className="min-w-0">
-            <h2 id="drawer-title" className="text-lg font-semibold text-slate-900 truncate">
+            <h2 id={titleId} className="text-lg font-semibold text-slate-950 truncate">
               {title}
             </h2>
             {subtitle && (
@@ -150,7 +154,7 @@ export const Drawer: React.FC<BaseOverlayProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close drawer"
-            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
+            className="min-h-[44px] min-w-[44px] -mr-2 -mt-2 flex items-center justify-center rounded-xl text-slate-500 hover:text-slate-950 hover:bg-slate-100 transition-colors cursor-pointer shrink-0"
           >
             <X className="h-5 w-5" />
           </button>

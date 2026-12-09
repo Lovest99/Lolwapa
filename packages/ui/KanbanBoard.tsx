@@ -80,8 +80,8 @@ const TicketCardContent: React.FC<{
         isDragging
           ? 'opacity-45 scale-[0.98] border-slate-300'
           : sla.breached
-          ? 'border-red-200/90 hover:border-red-300 shadow-[0_1px_2px_rgba(185,28,28,0.05)]'
-          : 'border-slate-200/90 hover:border-slate-300 shadow-[0_1px_2px_rgba(15,23,42,0.03)]'
+          ? 'border-red-300/80 hover:border-red-400 shadow-[0_1px_2px_rgba(185,28,28,0.05)]'
+          : 'border-slate-950/[0.08] hover:border-slate-950/[0.16] shadow-[0_1px_2px_rgba(15,23,42,0.025)]'
       }`}
     >
       <button
@@ -239,10 +239,10 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   }
                 }
               }}
-              className={`rounded-xl border p-2.5 min-h-[280px] transition-colors ${
+              className={`rounded-2xl border p-2.5 min-h-[280px] transition-colors ${
                 isOver
                   ? 'border-dashed'
-                  : 'bg-slate-200/45 border-slate-200/80'
+                  : 'bg-slate-200/45 border-slate-950/[0.06]'
               }`}
               style={
                 isOver
@@ -325,7 +325,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               aria-label={`${TICKET_STATUS_LABELS[status]} tickets`}
               className="scroll-mt-16"
             >
-              <div className="sticky top-[52px] z-10 -mx-4 px-4 py-2 bg-[#F4F6F9]/95 backdrop-blur-sm border-y border-slate-200/80 flex items-center justify-between">
+              <div className="sticky top-[52px] z-10 -mx-4 px-4 py-2 bg-[#F6F7F9]/92 backdrop-blur-md border-y border-slate-950/[0.07] flex items-center justify-between">
                 <TicketStatusPill status={status} />
                 <span className="text-xs font-mono tabular-nums text-slate-600">
                   {colItems.length} {colItems.length === 1 ? 'ticket' : 'tickets'}

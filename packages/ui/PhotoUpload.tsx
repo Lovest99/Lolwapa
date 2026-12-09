@@ -90,6 +90,7 @@ export const PhotoUpload: React.FC<PhotoUploadProps> = ({
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [compressing, setCompressing] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const handleFiles = async (fileList: FileList | null) => {
@@ -157,7 +158,7 @@ export const PhotoUpload: React.FC<PhotoUploadProps> = ({
           {photos.map((photo) => (
             <div
               key={photo.id}
-              className="relative group rounded-lg border border-slate-200 overflow-hidden bg-slate-100 aspect-[4/3]"
+              className="relative group rounded-xl border border-slate-200 overflow-hidden bg-slate-100 aspect-[4/3]"
             >
               <img
                 src={photo.dataUrl}
@@ -165,7 +166,7 @@ export const PhotoUpload: React.FC<PhotoUploadProps> = ({
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-x-0 bottom-0 bg-slate-900/70 px-2 py-1 flex items-center justify-between gap-1">
+              <div className="absolute inset-x-0 bottom-0 bg-slate-950/75 backdrop-blur-xs px-2 py-1 flex items-center justify-between gap-1">
                 <span className="text-[11px] font-mono tabular-nums text-white truncate">
                   {Math.max(1, Math.round(photo.compressedBytes / 1024))} KB
                 </span>
@@ -185,15 +186,24 @@ export const PhotoUpload: React.FC<PhotoUploadProps> = ({
 
       {photos.length < maxPhotos && (
         <div
-          onDragOver={(e) => e.preventDefault()}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!dragOver) setDragOver(true);
+          }}
+          onDragLeave={() => setDragOver(false)}
           onDrop={(e) => {
             e.preventDefault();
+            setDragOver(false);
             handleFiles(e.dataTransfer.files);
           }}
-          className="border border-dashed border-slate-300 rounded-lg p-4 bg-slate-50/70 flex flex-col sm:flex-row items-center justify-between gap-3"
+          className={`border border-dashed rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 transition-colors ${
+            dragOver
+              ? 'border-[var(--brand-color)] bg-[var(--brand-color-soft)]'
+              : 'border-slate-300 bg-slate-50/70'
+          }`}
         >
           <div className="flex items-center gap-3 text-center sm:text-left">
-            <div className="h-10 w-10 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
+            <div className="h-10 w-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 shrink-0">
               <Camera className="h-5 w-5" />
             </div>
             <div>

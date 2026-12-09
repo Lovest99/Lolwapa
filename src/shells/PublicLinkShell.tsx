@@ -29,14 +29,15 @@ export const PublicLinkShell: React.FC<PublicLinkShellProps> = ({
     '--brand-color-deep': `color-mix(in srgb, ${brandColor} 78%, #020617)`,
     '--brand-color-bright': `color-mix(in srgb, ${brandColor} 84%, #2DD4BF)`,
     '--brand-color-soft': `color-mix(in srgb, ${brandColor} 8%, white)`,
+    '--brand-color-ring': `color-mix(in srgb, ${brandColor} 24%, transparent)`,
     '--brand-gradient': `linear-gradient(135deg, color-mix(in srgb, ${brandColor} 78%, #020617) 0%, ${brandColor} 58%, color-mix(in srgb, ${brandColor} 84%, #2DD4BF) 100%)`,
     '--brand-surface-gradient': `linear-gradient(135deg, color-mix(in srgb, ${brandColor} 7%, white) 0%, #FFFFFF 65%, color-mix(in srgb, ${brandColor} 4%, #F8FAFC) 100%)`,
   } as React.CSSProperties;
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] flex flex-col" style={brandVars}>
+    <div className="min-h-screen bg-[#F6F7F9] flex flex-col" style={brandVars}>
       {/* Compact sticky top header (52px on mobile, strictly under 15% sticky cap) */}
-      <header className="sticky top-0 z-20 h-[52px] sm:h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/90 px-4">
+      <header className="sticky top-0 z-20 h-[52px] sm:h-14 surface-glass border-b border-slate-950/[0.07] px-4">
         <div className="max-w-3xl mx-auto h-full flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="relative shrink-0">

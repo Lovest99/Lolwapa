@@ -183,7 +183,7 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
     const railMeta = DISCHUB_RAIL_META[rail] ?? DISCHUB_RAIL_META.paynow;
 
     return (
-      <div className="bg-white border border-slate-200/90 shadow-sm rounded-2xl overflow-hidden">
+      <div className="surface-card overflow-hidden">
         <div className="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
@@ -242,7 +242,7 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
 
   if (result?.status === 'failed' || result?.status === 'cancelled' || pollError) {
     return (
-      <div className="bg-white border border-red-200 shadow-sm rounded-2xl p-6 space-y-5">
+      <div className="surface-card !border-red-200 p-6 space-y-5">
         <div className="flex items-start gap-3">
           <div className="h-11 w-11 rounded-xl bg-red-50 text-red-700 flex items-center justify-center shrink-0">
             <XCircle className="h-6 w-6" />
@@ -268,7 +268,7 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
   }
 
   return (
-    <div className="bg-white border border-slate-200/90 shadow-sm rounded-2xl p-6 space-y-5">
+    <div className="surface-card p-6 space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold text-slate-950">Confirming DiscHub payment</h1>
