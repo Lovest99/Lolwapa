@@ -202,26 +202,26 @@ export const VendorPortalPage: React.FC = () => {
     >
       <div className="space-y-4">
         {/* Compact Gradient Vendor Dispatch Banner */}
-        <section className="surface-gradient-brand rounded-3xl p-5 text-white shadow-lg shadow-slate-900/10">
+        <section className="surface-gradient-brand rounded-3xl p-5 sm:p-6 text-white shadow-[0_14px_34px_-18px_rgba(15,23,42,0.35)]">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-xs font-medium text-white/75">
+              <p className="text-xs font-medium text-white/80">
                 {vendor.company} · {CATEGORY_LABELS[vendor.trade]}
               </p>
-              <h1 className="text-2xl font-display font-bold tracking-tight mt-0.5">
+              <h1 className="text-2xl font-display font-bold tracking-tight mt-0.5 text-gradient-hero">
                 Assigned work orders
               </h1>
-              <p className="text-xs text-white/80 mt-1">
+              <p className="text-xs text-white/85 mt-1">
                 Tap Accept, mark in progress, or close out jobs with completion notes and cost.
               </p>
             </div>
             <div className="grid grid-cols-2 gap-2.5 shrink-0 sm:w-52">
-              <div className="rounded-2xl bg-white/14 backdrop-blur-sm border border-white/15 px-3.5 py-2.5">
-                <p className="text-[11px] text-white/75">Active</p>
+              <div className="rounded-2xl bg-slate-950/24 border border-white/18 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] px-3.5 py-2.5">
+                <p className="text-[11px] text-white/80">Active</p>
                 <p className="text-xl font-bold font-mono tabular-nums mt-0.5">{activeJobs.length}</p>
               </div>
-              <div className="rounded-2xl bg-white/14 backdrop-blur-sm border border-white/15 px-3.5 py-2.5">
-                <p className="text-[11px] text-white/75">Completed</p>
+              <div className="rounded-2xl bg-slate-950/24 border border-white/18 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] px-3.5 py-2.5">
+                <p className="text-[11px] text-white/80">Completed</p>
                 <p className="text-xl font-bold font-mono tabular-nums mt-0.5">{completedJobs.length}</p>
               </div>
             </div>

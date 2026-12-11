@@ -128,8 +128,8 @@ export const DashboardShell: React.FC = () => {
   const org = snapshot.settings.org;
   const crumb = getBreadcrumb(location.pathname);
 
-  const primaryTenantToken = snapshot.tenants[0]?.portalToken ?? 'tok_thabo_1a';
-  const primaryVendorToken = snapshot.vendors[0]?.portalToken ?? 'vtok_kagiso_plumb';
+  const primaryTenantToken = snapshot.tenants[0]?.portalToken ?? 'tok_rumbi_1a';
+  const primaryVendorToken = snapshot.vendors[0]?.portalToken ?? 'vtok_tawanda_plumb';
 
   const navCounts = {
     overdue: snapshot.invoices.filter((i) => i.status === 'overdue').length,
@@ -300,9 +300,9 @@ export const DashboardShell: React.FC = () => {
     location.pathname.startsWith('/app/settings');
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex">
+    <div className="min-h-screen bg-canvas-depth flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-white border-r border-slate-950/[0.08] z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-gradient-to-b from-white via-white to-slate-50/95 border-r border-slate-950/[0.08] shadow-[1px_0_16px_-12px_rgba(15,23,42,0.18)] z-30">
         {/* Brand Row */}
         <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-950/[0.06]">
           <Link to="/" className="flex items-center min-w-0 group hover:opacity-85 transition-opacity">

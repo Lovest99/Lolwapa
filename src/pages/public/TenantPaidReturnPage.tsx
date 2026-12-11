@@ -58,7 +58,7 @@ export const TenantPaidReturnPage: React.FC = () => {
     >
       <PaynowStatusPoller
         reference={ref}
-        currency={data?.org.currency ?? 'BWP'}
+        currency={data?.org.currency ?? 'USD'}
         pollFn={pollFn}
         onReturnToPortal={() => navigate(`/t/${token}`)}
         onRetryPayment={() => navigate(`/t/${token}`)}
@@ -69,7 +69,7 @@ export const TenantPaidReturnPage: React.FC = () => {
             month: getCurrentMonthKey(),
             amount: status.amount,
             paidAt: status.paidAt ?? new Date().toISOString(),
-            method: status.paymentRail ?? 'orange_money',
+            method: status.paymentRail ?? 'ecocash',
             reference: status.reference,
             tenantName: data.tenant.fullName,
             unitLabel: data.unit.label,

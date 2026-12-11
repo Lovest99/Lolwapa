@@ -2,7 +2,7 @@
 // Canonical domain schemas, multi-tenant Super Admin types, DiscHub local payment rails,
 // status maps, formatters, and inline validation helpers for Lolwapa.
 
-export type CurrencyCode = 'BWP' | 'USD' | 'ZAR' | 'ZWG';
+export type CurrencyCode = 'USD' | 'ZWG' | 'ZAR' | 'BWP';
 
 export type UnitStatus = 'occupied' | 'vacant' | 'maintenance';
 
@@ -473,16 +473,16 @@ export const UNIT_STATUS_LABELS: Record<UnitStatus, string> = {
 };
 
 export const ALL_DISCHUB_RAILS: DiscHubLocalRail[] = [
-  'orange_money',
-  'myzaka',
-  'smega',
   'ecocash',
   'innbucks',
   'omari',
   'zimswitch',
   'paynow',
-  'fnb_pay2cell',
   'visa_mastercard',
+  'fnb_pay2cell',
+  'orange_money',
+  'myzaka',
+  'smega',
 ];
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -612,12 +612,12 @@ export const PLAN_LABELS: Record<SubscriptionPlan, string> = {
   enterprise: 'Enterprise',
 };
 
-export function formatCurrency(amount: number, currency: CurrencyCode = 'BWP'): string {
+export function formatCurrency(amount: number, currency: CurrencyCode = 'USD'): string {
   const symbolMap: Record<CurrencyCode, string> = {
-    BWP: 'P',
     USD: '$',
-    ZAR: 'R',
     ZWG: 'ZiG ',
+    ZAR: 'R',
+    BWP: 'P',
   };
   const formatted = new Intl.NumberFormat('en-US', {
     minimumFractionDigits: 2,
@@ -704,15 +704,15 @@ export const validators = {
     return null;
   },
   email(value: string): string | null {
-    if (!value || !value.trim()) return 'Enter an email address (e.g. name@example.com).';
+    if (!value || !value.trim()) return 'Enter an email address (e.g. name@agency.co.zw).';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())) {
-      return 'Use a valid email format such as thabo@example.com.';
+      return 'Use a valid email format such as tatenda@agency.co.zw.';
     }
     return null;
   },
   phone(value: string): string | null {
     if (!value || !value.trim()) {
-      return 'Enter a phone number including country code (e.g. +267 71 234 567).';
+      return 'Enter a phone number including country code (e.g. +263 77 234 5678).';
     }
     const digits = value.replace(/\D/g, '');
     if (digits.length < 7) {
@@ -734,9 +734,9 @@ export const validators = {
     return null;
   },
   slug(value: string): string | null {
-    if (!value || !value.trim()) return 'Enter a workspace subdomain slug (e.g. okavango-living).';
+    if (!value || !value.trim()) return 'Enter a workspace subdomain slug (e.g. msasa-living).';
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value.trim())) {
-      return 'Use lowercase letters, numbers, and hyphens only (e.g. kalahari-estates).';
+      return 'Use lowercase letters, numbers, and hyphens only (e.g. zambezi-crest).';
     }
     return null;
   },

@@ -31,13 +31,13 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary:
-      'text-white shadow-[0_2px_8px_-2px_rgba(15,23,42,0.28)] hover:brightness-[1.06] active:brightness-95',
+      'text-white border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_4px_14px_-4px_rgba(15,23,42,0.34)] hover:brightness-[1.07] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_20px_-6px_rgba(15,23,42,0.4)] active:brightness-95',
     secondary:
-      'bg-white text-slate-800 border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)] hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100',
+      'bg-gradient-to-b from-white via-white to-slate-50/95 text-slate-800 border border-slate-200/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.05)] hover:from-white hover:to-slate-100/90 hover:border-slate-300 hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_4px_12px_-6px_rgba(15,23,42,0.14)] active:from-slate-100 active:to-slate-100',
     ghost:
-      'bg-transparent text-slate-700 hover:bg-slate-100/90 hover:text-slate-950 active:bg-slate-200/80',
+      'bg-transparent text-slate-700 hover:bg-gradient-to-b hover:from-slate-100/85 hover:to-slate-200/55 hover:text-slate-950 active:bg-slate-200/80',
     danger:
-      'bg-gradient-to-br from-red-500 to-red-600 text-white shadow-[0_2px_8px_-2px_rgba(185,28,28,0.35)] hover:brightness-105 active:brightness-95',
+      'bg-gradient-to-br from-red-500 via-red-600 to-rose-700 text-white border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_-4px_rgba(185,28,28,0.42)] hover:brightness-106 active:brightness-95',
   };
 
   const mergedStyle: React.CSSProperties =

@@ -48,7 +48,7 @@ export const PropertiesPage: React.FC = () => {
     ownerName: '',
     ownerEmail: '',
     initialUnits: '4',
-    defaultRent: '7500',
+    defaultRent: '950',
   });
   const [errors, setErrors] = useState<Record<string, string | null>>({});
 
@@ -121,7 +121,7 @@ export const PropertiesPage: React.FC = () => {
         ownerName: '',
         ownerEmail: '',
         initialUnits: '4',
-        defaultRent: '7500',
+        defaultRent: '950',
       });
       setErrors({});
     } catch (err) {
@@ -174,7 +174,7 @@ export const PropertiesPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-[26px] font-bold text-slate-950 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-gradient-slate tracking-tight leading-tight">
             Properties
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -312,7 +312,7 @@ export const PropertiesPage: React.FC = () => {
           <Input
             label="Property name"
             required
-            placeholder="e.g. Broadhurst Heights"
+            placeholder="e.g. Greendale Heights"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
             onBlur={(e) => validateField('name', e.target.value)}
@@ -321,7 +321,7 @@ export const PropertiesPage: React.FC = () => {
           <Input
             label="Street address"
             required
-            placeholder="e.g. Plot 32910, Broadhurst, Gaborone"
+            placeholder="e.g. 24 Rhodesville Ave, Greendale, Harare"
             value={form.address}
             onChange={(e) => setForm({ ...form, address: e.target.value })}
             onBlur={(e) => validateField('address', e.target.value)}
@@ -331,7 +331,7 @@ export const PropertiesPage: React.FC = () => {
             <Input
               label="Owner name"
               required
-              placeholder="e.g. Kgosi Holdings"
+              placeholder="e.g. Chikomo Holdings"
               value={form.ownerName}
               onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
               onBlur={(e) => validateField('ownerName', e.target.value)}
@@ -341,7 +341,7 @@ export const PropertiesPage: React.FC = () => {
               label="Owner email"
               type="email"
               required
-              placeholder="owner@example.com"
+              placeholder="owner@agency.co.zw"
               value={form.ownerEmail}
               onChange={(e) => setForm({ ...form, ownerEmail: e.target.value })}
               onBlur={(e) => validateField('ownerEmail', e.target.value)}

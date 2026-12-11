@@ -235,7 +235,7 @@ export const SettingsPage: React.FC = () => {
   return (
     <div className="space-y-6 max-w-4xl">
       <div>
-        <h1 className="text-2xl sm:text-[26px] font-bold text-slate-950 tracking-tight">Settings</h1>
+        <h1 className="text-2xl sm:text-[26px] font-bold text-gradient-slate tracking-tight">Settings</h1>
         <p className="text-sm text-slate-500 mt-1">
           Configure organization branding, automated rent reminders, SLA targets, and team roles.
         </p>
@@ -273,9 +273,9 @@ export const SettingsPage: React.FC = () => {
               value={orgForm.timezone}
               onChange={(e) => setOrgForm({ ...orgForm, timezone: e.target.value })}
               options={[
-                { value: 'Africa/Gaborone', label: 'Africa/Gaborone (CAT, UTC+2)' },
                 { value: 'Africa/Harare', label: 'Africa/Harare (CAT, UTC+2)' },
                 { value: 'Africa/Johannesburg', label: 'Africa/Johannesburg (SAST, UTC+2)' },
+                { value: 'Africa/Gaborone', label: 'Africa/Gaborone (CAT, UTC+2)' },
                 { value: 'Africa/Windhoek', label: 'Africa/Windhoek (CAT, UTC+2)' },
                 { value: 'UTC', label: 'UTC' },
               ]}
@@ -290,10 +290,10 @@ export const SettingsPage: React.FC = () => {
                 setOrgForm({ ...orgForm, currency: e.target.value as CurrencyCode })
               }
               options={[
-                { value: 'BWP', label: 'BWP — Botswana Pula (P)' },
                 { value: 'USD', label: 'USD — US Dollar ($)' },
-                { value: 'ZAR', label: 'ZAR — South African Rand (R)' },
                 { value: 'ZWG', label: 'ZWG — Zimbabwe Gold (ZiG)' },
+                { value: 'ZAR', label: 'ZAR — South African Rand (R)' },
+                { value: 'BWP', label: 'BWP — Botswana Pula (P)' },
               ]}
             />
 
@@ -698,7 +698,7 @@ export const SettingsPage: React.FC = () => {
           <Input
             label="Full name"
             required
-            placeholder="e.g. Neo Kgosi"
+            placeholder="e.g. Rudo Chigumba"
             value={inviteForm.name}
             onChange={(e) => setInviteForm({ ...inviteForm, name: e.target.value })}
             onBlur={(e) => validateInviteField('name', e.target.value)}
@@ -708,7 +708,7 @@ export const SettingsPage: React.FC = () => {
             label="Work email"
             type="email"
             required
-            placeholder="neo@kalahariestates.co.bw"
+            placeholder="rudo@zambezicrest.co.zw"
             value={inviteForm.email}
             onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
             onBlur={(e) => validateInviteField('email', e.target.value)}

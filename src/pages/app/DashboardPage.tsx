@@ -31,6 +31,13 @@ const OccupancyRing: React.FC<{ percent: number }> = ({ percent }) => {
   return (
     <div className="relative h-[70px] w-[70px] shrink-0 flex items-center justify-center">
       <svg className="h-[70px] w-[70px] -rotate-90" viewBox="0 0 68 68" aria-hidden="true">
+        <defs>
+          <linearGradient id="lolwapa-occ-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="var(--brand-color-bright)" />
+            <stop offset="55%" stopColor="var(--brand-color)" />
+            <stop offset="100%" stopColor="var(--brand-color-deep)" />
+          </linearGradient>
+        </defs>
         <circle
           cx="34"
           cy="34"
@@ -44,7 +51,7 @@ const OccupancyRing: React.FC<{ percent: number }> = ({ percent }) => {
           cy="34"
           r={radius}
           fill="none"
-          stroke="var(--brand-color)"
+          stroke="url(#lolwapa-occ-ring)"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={circumference}
@@ -170,7 +177,7 @@ export const DashboardPage: React.FC = () => {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-[26px] font-bold text-slate-950 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-gradient-slate tracking-tight leading-tight">
             Portfolio overview
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -194,7 +201,7 @@ export const DashboardPage: React.FC = () => {
         <div className="surface-card p-5 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-medium text-slate-500">Portfolio occupancy</p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 mt-1">
+            <p className="text-2xl font-bold font-mono tabular-nums text-gradient-slate mt-1">
               {data.occupancyRate}%
             </p>
             <p className="text-xs text-slate-600 mt-1.5 tabular-nums">
@@ -218,7 +225,7 @@ export const DashboardPage: React.FC = () => {
                 {collectionPct}%
               </span>
             </div>
-            <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 mt-1">
+            <p className="text-2xl font-bold font-mono tabular-nums text-gradient-brand mt-1">
               {formatCurrency(data.collectedThisMonth, currency)}
             </p>
             <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">

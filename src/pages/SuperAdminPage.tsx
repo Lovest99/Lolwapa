@@ -46,6 +46,7 @@ import {
   Tabs,
   useToast,
 } from '../../packages/ui';
+import { AtmosphericShaderCanvas } from '../components/webgl/AtmosphericShaderCanvas';
 import { useLolwapaQuery } from '../hooks/useLolwapaData';
 
 type AdminTab = 'orgs' | 'gateway' | 'audit';
@@ -75,17 +76,18 @@ export const SuperAdminPage: React.FC = () => {
     name: '',
     slug: '',
     customDomain: '',
-    currency: 'BWP' as CurrencyCode,
-    timezone: 'Africa/Gaborone',
+    currency: 'USD' as CurrencyCode,
+    timezone: 'Africa/Harare',
     brandColor: '#0F766E',
     plan: 'growth' as SubscriptionPlan,
     unitQuota: '100',
     adminEmail: '',
     enabledPaymentRails: [
-      'orange_money',
-      'myzaka',
-      'smega',
-      'fnb_pay2cell',
+      'ecocash',
+      'innbucks',
+      'omari',
+      'zimswitch',
+      'paynow',
       'visa_mastercard',
     ] as DiscHubLocalRail[],
   });
@@ -205,17 +207,18 @@ export const SuperAdminPage: React.FC = () => {
         name: '',
         slug: '',
         customDomain: '',
-        currency: 'BWP',
-        timezone: 'Africa/Gaborone',
+        currency: 'USD',
+        timezone: 'Africa/Harare',
         brandColor: '#0F766E',
         plan: 'growth',
         unitQuota: '100',
         adminEmail: '',
         enabledPaymentRails: [
-          'orange_money',
-          'myzaka',
-          'smega',
-          'fnb_pay2cell',
+          'ecocash',
+          'innbucks',
+          'omari',
+          'zimswitch',
+          'paynow',
           'visa_mastercard',
         ],
       });
@@ -299,9 +302,9 @@ export const SuperAdminPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex flex-col">
+    <div className="min-h-screen bg-canvas-depth flex flex-col">
       {/* Compact Dark Gradient Super Admin Top Bar */}
-      <header className="sticky top-0 z-30 h-14 bg-gradient-to-r from-slate-950 via-[#0A2527] to-slate-900 border-b border-white/10 text-white">
+      <header className="sticky top-0 z-30 h-14 bg-gradient-to-r from-slate-950 via-[#081F22] to-slate-900 border-b border-white/10 shadow-[0_6px_22px_-12px_rgba(2,6,23,0.55)] text-white">
         <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
@@ -339,11 +342,17 @@ export const SuperAdminPage: React.FC = () => {
       </header>
 
       <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Compact Hero Header */}
-        <div className="rounded-3xl bg-gradient-to-r from-slate-950 via-[#0C2C2E] to-teal-900 text-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-          <div className="space-y-1">
+        {/* Compact Hero Header with WebGL Atmospheric Depth */}
+        <div className="relative overflow-hidden rounded-3xl surface-dark-depth text-white p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <AtmosphericShaderCanvas
+            accentHex="#14B8A6"
+            warmHex="#D97706"
+            intensity={0.85}
+            className="absolute inset-0 w-full h-full opacity-70"
+          />
+          <div className="relative z-10 space-y-1">
             <p className="text-xs font-mono text-teal-300">Multi-Tenant Control Plane</p>
-            <h1 className="font-display font-bold text-2xl sm:text-[28px] tracking-tight">
+            <h1 className="font-display font-bold text-2xl sm:text-[28px] tracking-tight text-gradient-hero">
               Tenant Organizations & DiscHub Routing
             </h1>
             <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
@@ -351,17 +360,19 @@ export const SuperAdminPage: React.FC = () => {
               DiscHub payment rails per tenant, and switch directly into any organization workspace.
             </p>
           </div>
-          <Button size="md" onClick={() => setProvisionOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Provision Organization
-          </Button>
+          <div className="relative z-10 shrink-0">
+            <Button size="md" onClick={() => setProvisionOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Provision Organization
+            </Button>
+          </div>
         </div>
 
         {/* 4 Compact Platform KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="surface-card p-4">
             <p className="text-xs text-slate-500">Tenant organizations</p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 mt-1">
+            <p className="text-2xl font-bold font-mono tabular-nums text-gradient-slate mt-1">
               {data.totalOrgs}
             </p>
             <p className="text-xs text-emerald-700 font-medium mt-1">
@@ -370,7 +381,7 @@ export const SuperAdminPage: React.FC = () => {
           </div>
           <div className="surface-card p-4">
             <p className="text-xs text-slate-500">Units managed</p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 mt-1">
+            <p className="text-2xl font-bold font-mono tabular-nums text-gradient-slate mt-1">
               {data.totalUnits}
             </p>
             <p className="text-xs text-slate-500 mt-1">
@@ -378,15 +389,15 @@ export const SuperAdminPage: React.FC = () => {
             </p>
           </div>
           <div className="surface-card surface-tint-brand p-4">
-            <p className="text-xs text-slate-600">Monthly DiscHub GMV</p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 mt-1">
-              {formatCurrency(data.monthlyPlatformGmv, 'BWP')}
+            <p className="text-xs text-slate-600">Monthly DiscHub GMV (USD eq.)</p>
+            <p className="text-2xl font-bold font-mono tabular-nums text-gradient-brand mt-1">
+              {formatCurrency(data.monthlyPlatformGmv, 'USD')}
             </p>
             <p className="text-xs text-teal-800 font-medium mt-1">Multi-currency settled</p>
           </div>
           <div className="surface-card p-4">
             <p className="text-xs text-slate-500">Platform fee rate</p>
-            <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 mt-1">
+            <p className="text-2xl font-bold font-mono tabular-nums text-gradient-slate mt-1">
               {data.platformFeeRate.toFixed(2)}%
             </p>
             <p className="text-xs text-slate-500 mt-1">DiscHub instant clearing</p>
@@ -664,7 +675,7 @@ export const SuperAdminPage: React.FC = () => {
               <div className="space-y-1.5">
                 <DiscHubLogo />
                 <p className="text-xs sm:text-sm text-slate-600 max-w-xl">
-                  All local Southern African payment rails are routed through DiscHub Gateway with
+                  All Zimbabwe and regional payment rails are routed through DiscHub Gateway with
                   automated tenant-org merchant sub-accounts and instant ledger reconciliation.
                 </p>
               </div>
@@ -790,7 +801,7 @@ export const SuperAdminPage: React.FC = () => {
             <Input
               label="Organization name"
               required
-              placeholder="e.g. Chobe River Estates"
+              placeholder="e.g. Nyanga Mountain Estates"
               value={newOrg.name}
               onChange={(e) => {
                 const name = e.target.value;
@@ -810,7 +821,7 @@ export const SuperAdminPage: React.FC = () => {
             <Input
               label="Subdomain slug"
               required
-              placeholder="chobe-river"
+              placeholder="nyanga-estates"
               hint={newOrg.slug ? `${newOrg.slug}.lolwapa.app` : 'Lowercase letters & hyphens'}
               value={newOrg.slug}
               onChange={(e) => setNewOrg({ ...newOrg, slug: e.target.value.toLowerCase() })}
@@ -824,7 +835,7 @@ export const SuperAdminPage: React.FC = () => {
               label="Primary admin email"
               type="email"
               required
-              placeholder="admin@chobeestates.co.bw"
+              placeholder="admin@nyangaestates.co.zw"
               value={newOrg.adminEmail}
               onChange={(e) => setNewOrg({ ...newOrg, adminEmail: e.target.value })}
               onBlur={(e) => validateNewField('adminEmail', e.target.value)}
@@ -832,7 +843,7 @@ export const SuperAdminPage: React.FC = () => {
             />
             <Input
               label="Custom portal domain (optional)"
-              placeholder="portal.chobeestates.co.bw"
+              placeholder="portal.nyangaestates.co.zw"
               value={newOrg.customDomain}
               onChange={(e) => setNewOrg({ ...newOrg, customDomain: e.target.value })}
             />
@@ -846,10 +857,10 @@ export const SuperAdminPage: React.FC = () => {
                 setNewOrg({ ...newOrg, currency: e.target.value as CurrencyCode })
               }
               options={[
-                { value: 'BWP', label: 'BWP (P)' },
                 { value: 'USD', label: 'USD ($)' },
-                { value: 'ZAR', label: 'ZAR (R)' },
                 { value: 'ZWG', label: 'ZWG (ZiG)' },
+                { value: 'ZAR', label: 'ZAR (R)' },
+                { value: 'BWP', label: 'BWP (P)' },
               ]}
             />
             <Select
@@ -882,9 +893,9 @@ export const SuperAdminPage: React.FC = () => {
               value={newOrg.timezone}
               onChange={(e) => setNewOrg({ ...newOrg, timezone: e.target.value })}
               options={[
-                { value: 'Africa/Gaborone', label: 'Africa/Gaborone (CAT)' },
                 { value: 'Africa/Harare', label: 'Africa/Harare (CAT)' },
                 { value: 'Africa/Johannesburg', label: 'Africa/Johannesburg (SAST)' },
+                { value: 'Africa/Gaborone', label: 'Africa/Gaborone (CAT)' },
                 { value: 'Africa/Windhoek', label: 'Africa/Windhoek (CAT)' },
               ]}
             />

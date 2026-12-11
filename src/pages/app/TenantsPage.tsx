@@ -28,10 +28,10 @@ import {
 import { useLolwapaQuery } from '../../hooks/useLolwapaData';
 
 const SAMPLE_CSV = `full_name,phone,email,property_name,unit_label,lease_start,lease_end,monthly_rent
-Gorata Modise,+267 71 890 442,gorata@example.com,Kgale View Courtyard,Unit 2B,2027-01-01,2027-12-31,5800
-Thabo Molefe,+267 71 442 890,thabo.updated@botsnet.bw,Kgale View Courtyard,Unit 1A,2027-01-01,2027-12-31,7800
-Bakang Tsheko,+267 74 510 223,bakang@example.com,Phakalane Gardens,Townhouse 104,2027-01-15,2028-01-14,11500
-Kefilwe Oagile,+267 72 190 778,kefilwe@example.com,Unlisted Complex,Unit 9,2027-01-01,2027-12-31,6400`;
+Gamuchirai Banda,+263 77 890 4421,gamu@example.co.zw,Borrowdale Brook Villas,Villa 2B,2027-01-01,2027-12-31,680
+Rumbidzai Chikwanda,+263 77 219 8821,rumbi.updated@chikwanda.co.zw,Borrowdale Brook Villas,Villa 1A,2027-01-01,2027-12-31,900
+Tendai Sibanda,+263 78 510 2234,tendai.s@example.co.zw,Avondale Gardens,Townhouse 104,2027-01-15,2028-01-14,1350
+Blessing Ncube,+263 71 190 7782,blessing@example.co.zw,Unlisted Complex,Unit 9,2027-01-01,2027-12-31,720`;
 
 export const TenantsPage: React.FC = () => {
   const navigate = useNavigate();
@@ -65,7 +65,7 @@ export const TenantsPage: React.FC = () => {
     email: '',
     startDate: new Date().toISOString().slice(0, 10),
     endDate: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-    monthlyRent: '7500',
+    monthlyRent: '850',
   });
   const [addErrors, setAddErrors] = useState<Record<string, string | null>>({});
 
@@ -236,7 +236,7 @@ export const TenantsPage: React.FC = () => {
         email: '',
         startDate: new Date().toISOString().slice(0, 10),
         endDate: new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10),
-        monthlyRent: '7500',
+        monthlyRent: '850',
       });
       setAddErrors({});
     } catch (err) {
@@ -295,7 +295,7 @@ export const TenantsPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-[26px] font-bold text-slate-950 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-gradient-slate tracking-tight leading-tight">
             Tenants
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -867,7 +867,7 @@ export const TenantsPage: React.FC = () => {
           <Input
             label="Full name"
             required
-            placeholder="e.g. Mpho Khama"
+            placeholder="e.g. Tendai Moyo"
             value={addForm.fullName}
             onChange={(e) => setAddForm({ ...addForm, fullName: e.target.value })}
             onBlur={(e) => validateAddField('fullName', e.target.value)}
@@ -877,7 +877,7 @@ export const TenantsPage: React.FC = () => {
             <Input
               label="Phone"
               required
-              placeholder="+267 71 234 567"
+              placeholder="+263 77 234 5678"
               value={addForm.phone}
               onChange={(e) => setAddForm({ ...addForm, phone: e.target.value })}
               onBlur={(e) => validateAddField('phone', e.target.value)}
@@ -887,7 +887,7 @@ export const TenantsPage: React.FC = () => {
               label="Email"
               type="email"
               required
-              placeholder="mpho@example.com"
+              placeholder="tendai@example.co.zw"
               value={addForm.email}
               onChange={(e) => setAddForm({ ...addForm, email: e.target.value })}
               onBlur={(e) => validateAddField('email', e.target.value)}

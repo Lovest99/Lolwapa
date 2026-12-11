@@ -62,7 +62,7 @@ export const RentPage: React.FC = () => {
   const [payingInvoice, setPayingInvoice] = useState<RentInvoice | null>(null);
   const [payForm, setPayForm] = useState({
     amount: '',
-    method: (org.enabledPaymentRails[0] ?? 'orange_money') as PaymentMethod,
+    method: (org.enabledPaymentRails[0] ?? 'ecocash') as PaymentMethod,
     reference: '',
   });
   const [payProof, setPayProof] = useState<UploadedPhoto[]>([]);
@@ -135,7 +135,7 @@ export const RentPage: React.FC = () => {
     setPayingInvoice(inv);
     setPayForm({
       amount: String(Math.max(0, inv.amountDue - inv.amountPaid)),
-      method: (org.enabledPaymentRails[0] ?? 'orange_money') as PaymentMethod,
+      method: (org.enabledPaymentRails[0] ?? 'ecocash') as PaymentMethod,
       reference: '',
     });
     setPayProof([]);
@@ -337,7 +337,7 @@ export const RentPage: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-[26px] font-bold text-slate-950 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-gradient-slate tracking-tight leading-tight">
             Rent ledger
           </h1>
           <p className="text-sm text-slate-500 mt-1">{formatMonthLabel(month)}</p>
@@ -375,7 +375,7 @@ export const RentPage: React.FC = () => {
               {ageingTotals.pct}%
             </span>
           </div>
-          <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-emerald-700">
+          <p className="text-lg sm:text-xl font-bold font-mono tabular-nums text-gradient-brand">
             {formatCurrency(ageingTotals.totalCollected, currency)}
           </p>
           <div className="h-1.5 w-full rounded-full bg-slate-200/70 overflow-hidden">
@@ -741,7 +741,7 @@ export const RentPage: React.FC = () => {
           <Input
             label="Transaction reference"
             required
-            placeholder="e.g. DHB-883920 or Orange Money ref"
+            placeholder="e.g. DH-ECO-883920 or Paynow ref"
             value={payForm.reference}
             onChange={(e) => setPayForm({ ...payForm, reference: e.target.value })}
             onBlur={(e) => validatePayField('reference', e.target.value)}

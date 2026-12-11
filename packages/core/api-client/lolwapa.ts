@@ -1,8 +1,8 @@
 // packages/core/api-client/lolwapa.ts
-// Multi-tenant typed API client for Lolwapa:
+// Multi-tenant typed API client for Lolwapa (Zimbabwe):
 // - Super Admin platform console (multi-org provisioning, isolation, quotas, DiscHub rail routing, audit logs)
 // - Organization Dashboard (/app/*) scoped to active workspace
-// - DiscHub Local Payment Gateway (Orange Money, MyZaka, Smega, Paynow, EcoCash, FNB Pay2Cell/EFT, Visa/Mastercard)
+// - DiscHub Local Payment Gateway (EcoCash, InnBucks, O'mari, ZimSwitch, Paynow, Visa/Mastercard)
 // - Tenant Portal (/t/[token]) & Vendor Portal (/v/[token]) resolving across all tenant organizations
 
 import {
@@ -77,7 +77,7 @@ export interface QaConfig {
   emptyMode: boolean;
 }
 
-const STORAGE_KEY = 'lolwapa_multitenant_store_v3';
+const STORAGE_KEY = 'lolwapa_multitenant_store_zw_v1';
 
 const IMG_KGALE = '/src/assets/images/property_kgale_view_1796222383408.jpg';
 const IMG_PHAKALANE = '/src/assets/images/property_phakalane_gardens_1796222384966.jpg';
@@ -130,7 +130,7 @@ function defaultReminders(): ReminderRule[] {
       channel: 'whatsapp',
       enabled: true,
       template:
-        'Reminder: Rent of {{amount}} for {{unit}} is due today. Pay instantly with Orange Money, MyZaka, Smega or EFT: {{pay_link}}',
+        'Reminder: Rent of {{amount}} for {{unit}} is due today. Pay instantly with EcoCash, InnBucks, O\'mari, ZimSwitch or Paynow: {{pay_link}}',
     },
     {
       id: 'rem_3',
@@ -161,36 +161,32 @@ function defaultSlas(): SlaConfig[] {
   ];
 }
 
-function createKalahariWorkspace(): LolwapaState {
+function createZambeziCrestWorkspace(): LolwapaState {
   const currentMonth = getCurrentMonthKey();
   const prevMonth = getOffsetMonthKey(-1);
   const twoMonthsAgo = getOffsetMonthKey(-2);
 
   const settings: OrgSettings = {
     org: {
-      id: 'org_kalahari',
-      name: 'Kalahari Estates',
-      slug: 'kalahari-estates',
-      customDomain: 'portal.kalahariestates.co.bw',
-      timezone: 'Africa/Gaborone',
-      currency: 'BWP',
+      id: 'org_zambezi',
+      name: 'Zambezi Crest Properties',
+      slug: 'zambezi-crest',
+      customDomain: 'rent.zambezicrest.co.zw',
+      timezone: 'Africa/Harare',
+      currency: 'USD',
       brandColor: '#0F766E',
       logoUrl: '',
       plan: 'enterprise',
       status: 'active',
       unitQuota: 250,
-      adminEmail: 'tshepo@kalahariestates.co.bw',
-      dischubMerchantId: 'DH-BW-88410',
+      adminEmail: 'tatenda@zambezicrest.co.zw',
+      dischubMerchantId: 'DH-ZW-40218',
       enabledPaymentRails: [
-        'orange_money',
-        'myzaka',
-        'smega',
         'ecocash',
         'innbucks',
         'omari',
         'zimswitch',
         'paynow',
-        'fnb_pay2cell',
         'visa_mastercard',
       ],
       createdAt: daysAgoIso(320),
@@ -200,32 +196,32 @@ function createKalahariWorkspace(): LolwapaState {
     team: [
       {
         id: 'tm_1',
-        name: 'Tshepo Mokoena',
-        email: 'tshepo@kalahariestates.co.bw',
+        name: 'Tatenda Mutasa',
+        email: 'tatenda@zambezicrest.co.zw',
         role: 'owner',
         status: 'active',
         invitedAt: daysAgoIso(180),
       },
       {
         id: 'tm_2',
-        name: 'Lesego Modise',
-        email: 'lesego@kalahariestates.co.bw',
+        name: 'Chipo Chigumba',
+        email: 'chipo@zambezicrest.co.zw',
         role: 'manager',
         status: 'active',
         invitedAt: daysAgoIso(110),
       },
       {
         id: 'tm_3',
-        name: 'Kabo Sechele',
-        email: 'kabo@kalahariestates.co.bw',
+        name: 'Simba Makoni',
+        email: 'simba@zambezicrest.co.zw',
         role: 'accountant',
         status: 'active',
         invitedAt: daysAgoIso(65),
       },
       {
         id: 'tm_4',
-        name: 'Amantle Phiri',
-        email: 'amantle@kalahariestates.co.bw',
+        name: 'Rudo Mupfumira',
+        email: 'rudo@zambezicrest.co.zw',
         role: 'maintenance_coordinator',
         status: 'invited',
         invitedAt: daysAgoIso(2),
@@ -235,59 +231,59 @@ function createKalahariWorkspace(): LolwapaState {
 
   const properties: Property[] = [
     {
-      id: 'prop_kgale',
-      name: 'Kgale View Courtyard',
-      address: 'Plot 54218, Kgale View, Gaborone',
-      ownerName: 'Mpho & Sons Holdings',
-      ownerEmail: 'accounts@mphoholdings.co.bw',
+      id: 'prop_borrowdale',
+      name: 'Borrowdale Brook Villas',
+      address: '18 Brooke Drive, Borrowdale, Harare',
+      ownerName: 'Chikomo & Sons Holdings',
+      ownerEmail: 'accounts@chikomoholdings.co.zw',
       imageUrl: IMG_KGALE,
       createdAt: daysAgoIso(320),
     },
     {
-      id: 'prop_phakalane',
-      name: 'Phakalane Gardens',
-      address: 'Plot 71904, Phase 2, Phakalane',
-      ownerName: 'Naledi Property Trust',
-      ownerEmail: 'trustees@naleditrust.co.bw',
+      id: 'prop_avondale',
+      name: 'Avondale Gardens',
+      address: '42 King George Road, Avondale, Harare',
+      ownerName: 'Rufaro Property Trust',
+      ownerEmail: 'trustees@rufarotrust.co.zw',
       imageUrl: IMG_PHAKALANE,
       createdAt: daysAgoIso(240),
     },
     {
-      id: 'prop_ext9',
-      name: 'Extension 9 Terraces',
-      address: '14 Independence Ave, Extension 9, Gaborone',
-      ownerName: 'Bontle Kgosi',
-      ownerEmail: 'bontle.kgosi@gmail.com',
+      id: 'prop_mtpleasant',
+      name: 'Mount Pleasant Mews',
+      address: '14 Pendennis Road, Mount Pleasant, Harare',
+      ownerName: 'Tendai Nyoni',
+      ownerEmail: 'tendai.nyoni@gmail.com',
       imageUrl: IMG_LIFESTYLE,
       createdAt: daysAgoIso(145),
     },
   ];
 
   const units: Unit[] = [
-    { id: 'u_kv_1a', propertyId: 'prop_kgale', label: 'Unit 1A', bedrooms: 2, monthlyRent: 7500, status: 'occupied', currentTenantId: 'ten_thabo' },
-    { id: 'u_kv_1b', propertyId: 'prop_kgale', label: 'Unit 1B', bedrooms: 2, monthlyRent: 7500, status: 'occupied', currentTenantId: 'ten_neo' },
-    { id: 'u_kv_2a', propertyId: 'prop_kgale', label: 'Unit 2A', bedrooms: 3, monthlyRent: 9200, status: 'occupied', currentTenantId: 'ten_lorato' },
-    { id: 'u_kv_2b', propertyId: 'prop_kgale', label: 'Unit 2B', bedrooms: 1, monthlyRent: 5800, status: 'vacant' },
-    { id: 'u_kv_3a', propertyId: 'prop_kgale', label: 'Unit 3A', bedrooms: 2, monthlyRent: 7800, status: 'occupied', currentTenantId: 'ten_dintle' },
-    { id: 'u_kv_3b', propertyId: 'prop_kgale', label: 'Unit 3B', bedrooms: 2, monthlyRent: 7800, status: 'maintenance' },
-    { id: 'u_pg_101', propertyId: 'prop_phakalane', label: 'Townhouse 101', bedrooms: 3, monthlyRent: 11500, status: 'occupied', currentTenantId: 'ten_tumelo' },
-    { id: 'u_pg_102', propertyId: 'prop_phakalane', label: 'Townhouse 102', bedrooms: 3, monthlyRent: 11500, status: 'occupied', currentTenantId: 'ten_boitumelo' },
-    { id: 'u_pg_103', propertyId: 'prop_phakalane', label: 'Townhouse 103', bedrooms: 4, monthlyRent: 14000, status: 'occupied', currentTenantId: 'ten_onkokame' },
-    { id: 'u_pg_104', propertyId: 'prop_phakalane', label: 'Townhouse 104', bedrooms: 3, monthlyRent: 11500, status: 'vacant' },
-    { id: 'u_e9_g1', propertyId: 'prop_ext9', label: 'Garden Suite G1', bedrooms: 2, monthlyRent: 8400, status: 'occupied', currentTenantId: 'ten_refilwe' },
-    { id: 'u_e9_g2', propertyId: 'prop_ext9', label: 'Garden Suite G2', bedrooms: 2, monthlyRent: 8400, status: 'occupied', currentTenantId: 'ten_pako' },
+    { id: 'u_bb_1a', propertyId: 'prop_borrowdale', label: 'Villa 1A', bedrooms: 2, monthlyRent: 850, status: 'occupied', currentTenantId: 'ten_rumbi' },
+    { id: 'u_bb_1b', propertyId: 'prop_borrowdale', label: 'Villa 1B', bedrooms: 2, monthlyRent: 850, status: 'occupied', currentTenantId: 'ten_farai' },
+    { id: 'u_bb_2a', propertyId: 'prop_borrowdale', label: 'Villa 2A', bedrooms: 3, monthlyRent: 1150, status: 'occupied', currentTenantId: 'ten_nyasha' },
+    { id: 'u_bb_2b', propertyId: 'prop_borrowdale', label: 'Villa 2B', bedrooms: 1, monthlyRent: 680, status: 'vacant' },
+    { id: 'u_bb_3a', propertyId: 'prop_borrowdale', label: 'Villa 3A', bedrooms: 2, monthlyRent: 900, status: 'occupied', currentTenantId: 'ten_tafadzwa' },
+    { id: 'u_bb_3b', propertyId: 'prop_borrowdale', label: 'Villa 3B', bedrooms: 2, monthlyRent: 900, status: 'maintenance' },
+    { id: 'u_av_101', propertyId: 'prop_avondale', label: 'Townhouse 101', bedrooms: 3, monthlyRent: 1350, status: 'occupied', currentTenantId: 'ten_kudzai' },
+    { id: 'u_av_102', propertyId: 'prop_avondale', label: 'Townhouse 102', bedrooms: 3, monthlyRent: 1350, status: 'occupied', currentTenantId: 'ten_rutendo' },
+    { id: 'u_av_103', propertyId: 'prop_avondale', label: 'Townhouse 103', bedrooms: 4, monthlyRent: 1650, status: 'occupied', currentTenantId: 'ten_tinashe' },
+    { id: 'u_av_104', propertyId: 'prop_avondale', label: 'Townhouse 104', bedrooms: 3, monthlyRent: 1350, status: 'vacant' },
+    { id: 'u_mp_g1', propertyId: 'prop_mtpleasant', label: 'Garden Suite G1', bedrooms: 2, monthlyRent: 950, status: 'occupied', currentTenantId: 'ten_tariro' },
+    { id: 'u_mp_g2', propertyId: 'prop_mtpleasant', label: 'Garden Suite G2', bedrooms: 2, monthlyRent: 950, status: 'occupied', currentTenantId: 'ten_munya' },
   ];
 
   const tenants: Tenant[] = [
-    { id: 'ten_thabo', fullName: 'Thabo Molefe', phone: '+267 71 442 890', email: 'thabo.molefe@botsnet.bw', propertyId: 'prop_kgale', unitId: 'u_kv_1a', leaseStart: '2026-06-01', leaseEnd: '2027-05-31', monthlyRent: 7500, status: 'active', portalToken: 'tok_thabo_1a', autoRemindWhatsapp: true },
-    { id: 'ten_neo', fullName: 'Neo Kgathi', phone: '+267 72 881 304', email: 'neo.kgathi@gmail.com', propertyId: 'prop_kgale', unitId: 'u_kv_1b', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', monthlyRent: 7500, status: 'active', portalToken: 'tok_neo_1b', autoRemindWhatsapp: true },
-    { id: 'ten_lorato', fullName: 'Lorato Ndlovu', phone: '+267 74 219 551', email: 'lorato.ndlovu@workmail.co.bw', propertyId: 'prop_kgale', unitId: 'u_kv_2a', leaseStart: '2026-11-01', leaseEnd: '2027-10-31', monthlyRent: 9200, status: 'notice', portalToken: 'tok_lorato_2a' },
-    { id: 'ten_dintle', fullName: 'Dintle Moeng', phone: '+267 71 903 118', email: 'dintle.moeng@gmail.com', propertyId: 'prop_kgale', unitId: 'u_kv_3a', leaseStart: '2026-08-01', leaseEnd: '2027-07-31', monthlyRent: 7800, status: 'active', portalToken: 'tok_dintle_3a' },
-    { id: 'ten_tumelo', fullName: 'Tumelo Sebego', phone: '+267 75 612 009', email: 'tumelo.sebego@debswana.bw', propertyId: 'prop_phakalane', unitId: 'u_pg_101', leaseStart: '2026-09-15', leaseEnd: '2027-09-14', monthlyRent: 11500, status: 'active', portalToken: 'tok_tumelo_101' },
-    { id: 'ten_boitumelo', fullName: 'Boitumelo Ratlou', phone: '+267 71 334 776', email: 'boitumelo.r@gmail.com', propertyId: 'prop_phakalane', unitId: 'u_pg_102', leaseStart: '2026-10-01', leaseEnd: '2027-09-30', monthlyRent: 11500, status: 'active', portalToken: 'tok_boitumelo_102' },
-    { id: 'ten_onkokame', fullName: 'Onkokame Masire', phone: '+267 76 502 441', email: 'onkokame@masirearch.co.bw', propertyId: 'prop_phakalane', unitId: 'u_pg_103', leaseStart: '2026-09-01', leaseEnd: '2028-08-31', monthlyRent: 14000, status: 'active', portalToken: 'tok_onkokame_103' },
-    { id: 'ten_refilwe', fullName: 'Refilwe Gaobakwe', phone: '+267 72 410 982', email: 'refilwe.g@gmail.com', propertyId: 'prop_ext9', unitId: 'u_e9_g1', leaseStart: '2026-05-01', leaseEnd: '2027-04-30', monthlyRent: 8400, status: 'active', portalToken: 'tok_refilwe_g1' },
-    { id: 'ten_pako', fullName: 'Pako Morapedi', phone: '+267 73 118 640', email: 'pako.morapedi@biust.ac.bw', propertyId: 'prop_ext9', unitId: 'u_e9_g2', leaseStart: '2026-11-01', leaseEnd: '2027-10-31', monthlyRent: 8400, status: 'active', portalToken: 'tok_pako_g2' },
+    { id: 'ten_rumbi', fullName: 'Rumbidzai Chikwanda', phone: '+263 77 219 8821', email: 'rumbi@chikwanda.co.zw', propertyId: 'prop_borrowdale', unitId: 'u_bb_1a', leaseStart: '2026-06-01', leaseEnd: '2027-05-31', monthlyRent: 850, status: 'active', portalToken: 'tok_rumbi_1a', autoRemindWhatsapp: true },
+    { id: 'ten_farai', fullName: 'Farai Moyo', phone: '+263 77 440 1209', email: 'farai.moyo@gmail.com', propertyId: 'prop_borrowdale', unitId: 'u_bb_1b', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', monthlyRent: 850, status: 'active', portalToken: 'tok_farai_1b', autoRemindWhatsapp: true },
+    { id: 'ten_nyasha', fullName: 'Nyasha Dube', phone: '+263 78 302 9912', email: 'nyasha.dube@harare.co.zw', propertyId: 'prop_borrowdale', unitId: 'u_bb_2a', leaseStart: '2026-11-01', leaseEnd: '2027-10-31', monthlyRent: 1150, status: 'notice', portalToken: 'tok_nyasha_2a' },
+    { id: 'ten_tafadzwa', fullName: 'Tafadzwa Gumbo', phone: '+263 71 903 1180', email: 'tafadzwa.g@gmail.com', propertyId: 'prop_borrowdale', unitId: 'u_bb_3a', leaseStart: '2026-08-01', leaseEnd: '2027-07-31', monthlyRent: 900, status: 'active', portalToken: 'tok_tafadzwa_3a' },
+    { id: 'ten_kudzai', fullName: 'Kudzai Ndlovu', phone: '+263 77 612 0094', email: 'kudzai.ndlovu@econet.co.zw', propertyId: 'prop_avondale', unitId: 'u_av_101', leaseStart: '2026-09-15', leaseEnd: '2027-09-14', monthlyRent: 1350, status: 'active', portalToken: 'tok_kudzai_101' },
+    { id: 'ten_rutendo', fullName: 'Rutendo Mashingaidze', phone: '+263 71 334 7761', email: 'rutendo.m@gmail.com', propertyId: 'prop_avondale', unitId: 'u_av_102', leaseStart: '2026-10-01', leaseEnd: '2027-09-30', monthlyRent: 1350, status: 'active', portalToken: 'tok_rutendo_102' },
+    { id: 'ten_tinashe', fullName: 'Tinashe Sibanda', phone: '+263 78 502 4412', email: 'tinashe@sibandaarch.co.zw', propertyId: 'prop_avondale', unitId: 'u_av_103', leaseStart: '2026-09-01', leaseEnd: '2028-08-31', monthlyRent: 1650, status: 'active', portalToken: 'tok_tinashe_103' },
+    { id: 'ten_tariro', fullName: 'Tariro Chitando', phone: '+263 77 410 9823', email: 'tariro.c@gmail.com', propertyId: 'prop_mtpleasant', unitId: 'u_mp_g1', leaseStart: '2026-05-01', leaseEnd: '2027-04-30', monthlyRent: 950, status: 'active', portalToken: 'tok_tariro_g1' },
+    { id: 'ten_munya', fullName: 'Munyaradzi Marufu', phone: '+263 73 118 6405', email: 'm.marufu@uz.ac.zw', propertyId: 'prop_mtpleasant', unitId: 'u_mp_g2', leaseStart: '2026-11-01', leaseEnd: '2027-10-31', monthlyRent: 950, status: 'active', portalToken: 'tok_munya_g2' },
   ];
 
   const leases: Lease[] = tenants.map((t, idx) => ({
@@ -306,21 +302,21 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_1',
       month: currentMonth,
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1a',
-      tenantId: 'ten_thabo',
-      amountDue: 7500,
-      amountPaid: 3500,
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_1a',
+      tenantId: 'ten_rumbi',
+      amountDue: 850,
+      amountPaid: 400,
       status: 'partial',
       dueDate: daysAgoDate(4),
       payments: [
         {
           id: 'pay_cur_1',
           invoiceId: 'inv_cur_1',
-          tenantId: 'ten_thabo',
-          amount: 3500,
-          method: 'orange_money',
-          reference: 'DH-OM-884120',
+          tenantId: 'ten_rumbi',
+          amount: 400,
+          method: 'ecocash',
+          reference: 'DH-ECO-884120',
           paidAt: daysAgoIso(3),
           receiptNumber: 'RCP-2026-1201',
           gateway: 'dischub',
@@ -330,21 +326,21 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_2',
       month: currentMonth,
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1b',
-      tenantId: 'ten_neo',
-      amountDue: 7500,
-      amountPaid: 7500,
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_1b',
+      tenantId: 'ten_farai',
+      amountDue: 850,
+      amountPaid: 850,
       status: 'paid',
       dueDate: daysAgoDate(1),
       payments: [
         {
           id: 'pay_cur_2',
           invoiceId: 'inv_cur_2',
-          tenantId: 'ten_neo',
-          amount: 7500,
-          method: 'myzaka',
-          reference: 'DH-MZ-884209',
+          tenantId: 'ten_farai',
+          amount: 850,
+          method: 'innbucks',
+          reference: 'DH-INB-884209',
           paidAt: daysAgoIso(2),
           receiptNumber: 'RCP-2026-1202',
           gateway: 'dischub',
@@ -354,10 +350,10 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_3',
       month: currentMonth,
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_2a',
-      tenantId: 'ten_lorato',
-      amountDue: 9200,
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_2a',
+      tenantId: 'ten_nyasha',
+      amountDue: 1150,
       amountPaid: 0,
       status: 'overdue',
       dueDate: daysAgoDate(14),
@@ -367,10 +363,10 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_4',
       month: currentMonth,
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_3a',
-      tenantId: 'ten_dintle',
-      amountDue: 7800,
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_3a',
+      tenantId: 'ten_tafadzwa',
+      amountDue: 900,
       amountPaid: 0,
       status: 'due',
       dueDate: daysAgoDate(-3),
@@ -379,21 +375,21 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_5',
       month: currentMonth,
-      propertyId: 'prop_phakalane',
-      unitId: 'u_pg_101',
-      tenantId: 'ten_tumelo',
-      amountDue: 11500,
-      amountPaid: 11500,
+      propertyId: 'prop_avondale',
+      unitId: 'u_av_101',
+      tenantId: 'ten_kudzai',
+      amountDue: 1350,
+      amountPaid: 1350,
       status: 'paid',
       dueDate: daysAgoDate(1),
       payments: [
         {
           id: 'pay_cur_5',
           invoiceId: 'inv_cur_5',
-          tenantId: 'ten_tumelo',
-          amount: 11500,
-          method: 'fnb_pay2cell',
-          reference: 'DH-FNB-992841',
+          tenantId: 'ten_kudzai',
+          amount: 1350,
+          method: 'omari',
+          reference: 'DH-OMR-992841',
           paidAt: daysAgoIso(1),
           receiptNumber: 'RCP-2026-1203',
           gateway: 'dischub',
@@ -403,10 +399,10 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_6',
       month: currentMonth,
-      propertyId: 'prop_phakalane',
-      unitId: 'u_pg_102',
-      tenantId: 'ten_boitumelo',
-      amountDue: 11500,
+      propertyId: 'prop_avondale',
+      unitId: 'u_av_102',
+      tenantId: 'ten_rutendo',
+      amountDue: 1350,
       amountPaid: 0,
       status: 'overdue',
       dueDate: daysAgoDate(11),
@@ -415,19 +411,19 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_7',
       month: currentMonth,
-      propertyId: 'prop_phakalane',
-      unitId: 'u_pg_103',
-      tenantId: 'ten_onkokame',
-      amountDue: 14000,
-      amountPaid: 14000,
+      propertyId: 'prop_avondale',
+      unitId: 'u_av_103',
+      tenantId: 'ten_tinashe',
+      amountDue: 1650,
+      amountPaid: 1650,
       status: 'paid',
       dueDate: daysAgoDate(1),
       payments: [
         {
           id: 'pay_cur_7',
           invoiceId: 'inv_cur_7',
-          tenantId: 'ten_onkokame',
-          amount: 14000,
+          tenantId: 'ten_tinashe',
+          amount: 1650,
           method: 'visa_mastercard',
           reference: 'DH-CRD-884315',
           paidAt: daysAgoIso(4),
@@ -439,21 +435,21 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_8',
       month: currentMonth,
-      propertyId: 'prop_ext9',
-      unitId: 'u_e9_g1',
-      tenantId: 'ten_refilwe',
-      amountDue: 8400,
-      amountPaid: 8400,
+      propertyId: 'prop_mtpleasant',
+      unitId: 'u_mp_g1',
+      tenantId: 'ten_tariro',
+      amountDue: 950,
+      amountPaid: 950,
       status: 'paid',
       dueDate: daysAgoDate(1),
       payments: [
         {
           id: 'pay_cur_8',
           invoiceId: 'inv_cur_8',
-          tenantId: 'ten_refilwe',
-          amount: 8400,
-          method: 'smega',
-          reference: 'DH-SMG-554012',
+          tenantId: 'ten_tariro',
+          amount: 950,
+          method: 'zimswitch',
+          reference: 'DH-ZIM-554012',
           paidAt: daysAgoIso(5),
           receiptNumber: 'RCP-2026-1205',
           gateway: 'dischub',
@@ -463,10 +459,10 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_cur_9',
       month: currentMonth,
-      propertyId: 'prop_ext9',
-      unitId: 'u_e9_g2',
-      tenantId: 'ten_pako',
-      amountDue: 8400,
+      propertyId: 'prop_mtpleasant',
+      unitId: 'u_mp_g2',
+      tenantId: 'ten_munya',
+      amountDue: 950,
       amountPaid: 0,
       status: 'overdue',
       dueDate: daysAgoDate(36),
@@ -475,21 +471,21 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_prev_1',
       month: prevMonth,
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1a',
-      tenantId: 'ten_thabo',
-      amountDue: 7500,
-      amountPaid: 7500,
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_1a',
+      tenantId: 'ten_rumbi',
+      amountDue: 850,
+      amountPaid: 850,
       status: 'paid',
       dueDate: daysAgoDate(32),
       payments: [
         {
           id: 'pay_prev_1',
           invoiceId: 'inv_prev_1',
-          tenantId: 'ten_thabo',
-          amount: 7500,
-          method: 'myzaka',
-          reference: 'DH-MZ-771204',
+          tenantId: 'ten_rumbi',
+          amount: 850,
+          method: 'innbucks',
+          reference: 'DH-INB-771204',
           paidAt: daysAgoIso(31),
           receiptNumber: 'RCP-2026-1104',
           gateway: 'dischub',
@@ -499,21 +495,21 @@ function createKalahariWorkspace(): LolwapaState {
     {
       id: 'inv_prev_2',
       month: twoMonthsAgo,
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1a',
-      tenantId: 'ten_thabo',
-      amountDue: 7500,
-      amountPaid: 7500,
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_1a',
+      tenantId: 'ten_rumbi',
+      amountDue: 850,
+      amountPaid: 850,
       status: 'paid',
       dueDate: daysAgoDate(62),
       payments: [
         {
           id: 'pay_prev_2',
           invoiceId: 'inv_prev_2',
-          tenantId: 'ten_thabo',
-          amount: 7500,
-          method: 'fnb_pay2cell',
-          reference: 'DH-FNB-441098',
+          tenantId: 'ten_rumbi',
+          amount: 850,
+          method: 'paynow',
+          reference: 'DH-PNW-441098',
           paidAt: daysAgoIso(61),
           receiptNumber: 'RCP-2026-1009',
           gateway: 'dischub',
@@ -523,20 +519,20 @@ function createKalahariWorkspace(): LolwapaState {
   ];
 
   const vendors: Vendor[] = [
-    { id: 'ven_kagiso', name: 'Kagiso Rantao', company: 'Gaborone Rapid Plumbing', trade: 'plumbing', phone: '+267 71 605 221', email: 'dispatch@rapidplumbing.co.bw', portalToken: 'vtok_kagiso_plumb' },
-    { id: 'ven_tebogo', name: 'Tebogo Motsumi', company: 'Sparkline Electrical BW', trade: 'electrical', phone: '+267 74 883 109', email: 'tebogo@sparkline.co.bw', portalToken: 'vtok_tebogo_elec' },
-    { id: 'ven_kabelo', name: 'Kabelo Ditlhogo', company: 'Apex Roofing & Waterproofing', trade: 'roofing', phone: '+267 72 330 417', email: 'kabelo@apexroofing.co.bw', portalToken: 'vtok_kabelo_roof' },
-    { id: 'ven_masego', name: 'Masego Chibana', company: 'CoolBreeze Aircon & HVAC', trade: 'hvac', phone: '+267 75 912 880', email: 'service@coolbreeze.co.bw', portalToken: 'vtok_masego_hvac' },
+    { id: 'ven_tawanda', name: 'Tawanda Mpofu', company: 'Harare Rapid Plumbing', trade: 'plumbing', phone: '+263 77 605 2210', email: 'dispatch@harareplumbing.co.zw', portalToken: 'vtok_tawanda_plumb' },
+    { id: 'ven_blessing', name: 'Blessing Chirwa', company: 'Sparkline Electrical ZW', trade: 'electrical', phone: '+263 78 883 1094', email: 'blessing@sparklinezw.co.zw', portalToken: 'vtok_blessing_elec' },
+    { id: 'ven_garikai', name: 'Garikai Shumba', company: 'Apex Roofing & Waterproofing', trade: 'roofing', phone: '+263 77 330 4172', email: 'garikai@apexroofing.co.zw', portalToken: 'vtok_garikai_roof' },
+    { id: 'ven_vimbai', name: 'Vimbai Kambarami', company: 'CoolBreeze Aircon & Solar', trade: 'hvac', phone: '+263 71 912 8803', email: 'service@coolbreezezw.co.zw', portalToken: 'vtok_vimbai_hvac' },
   ];
 
   const tickets: Ticket[] = [
     {
       id: 'tkt_1',
       code: 'LWP-1042',
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1a',
-      tenantId: 'ten_thabo',
-      vendorId: 'ven_kagiso',
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_1a',
+      tenantId: 'ten_rumbi',
+      vendorId: 'ven_tawanda',
       category: 'plumbing',
       title: 'Kitchen sink P-trap leaking into cabinet',
       description:
@@ -547,20 +543,20 @@ function createKalahariWorkspace(): LolwapaState {
       slaDueAt: hoursFromNowIso(-5),
       createdAt: daysAgoIso(2),
       events: [
-        { id: 'ev_1', ticketId: 'tkt_1', actorName: 'Thabo Molefe', actorRole: 'tenant', type: 'created', message: 'Logged maintenance issue via tenant portal with 1 photo attached.', createdAt: daysAgoIso(2) },
-        { id: 'ev_2', ticketId: 'tkt_1', actorName: 'Lesego Modise', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Kagiso Rantao (Gaborone Rapid Plumbing).', createdAt: daysAgoIso(1.5) },
-        { id: 'ev_3', ticketId: 'tkt_1', actorName: 'Kagiso Rantao', actorRole: 'vendor', type: 'vendor_accepted', message: 'Accepted job and marked in progress. Picking up 40mm trap seal.', createdAt: daysAgoIso(0.5) },
+        { id: 'ev_1', ticketId: 'tkt_1', actorName: 'Rumbidzai Chikwanda', actorRole: 'tenant', type: 'created', message: 'Logged maintenance issue via tenant portal with 1 photo attached.', createdAt: daysAgoIso(2) },
+        { id: 'ev_2', ticketId: 'tkt_1', actorName: 'Chipo Chigumba', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Tawanda Mpofu (Harare Rapid Plumbing).', createdAt: daysAgoIso(1.5) },
+        { id: 'ev_3', ticketId: 'tkt_1', actorName: 'Tawanda Mpofu', actorRole: 'vendor', type: 'vendor_accepted', message: 'Accepted job and marked in progress. Picking up 40mm trap seal.', createdAt: daysAgoIso(0.5) },
       ],
     },
     {
       id: 'tkt_2',
       code: 'LWP-1043',
-      propertyId: 'prop_phakalane',
-      unitId: 'u_pg_102',
-      tenantId: 'ten_boitumelo',
-      vendorId: 'ven_tebogo',
+      propertyId: 'prop_avondale',
+      unitId: 'u_av_102',
+      tenantId: 'ten_rutendo',
+      vendorId: 'ven_blessing',
       category: 'electrical',
-      title: 'Stove circuit breaker trips repeatedly',
+      title: 'Stove circuit breaker trips on solar inverter',
       description:
         'The 32A stove breaker on the main distribution board trips within 2 minutes of turning on the oven. Rest of the townhouse has power.',
       urgency: 'emergency',
@@ -569,16 +565,16 @@ function createKalahariWorkspace(): LolwapaState {
       slaDueAt: hoursFromNowIso(-2),
       createdAt: daysAgoIso(1),
       events: [
-        { id: 'ev_4', ticketId: 'tkt_2', actorName: 'Boitumelo Ratlou', actorRole: 'tenant', type: 'created', message: 'Reported emergency breaker trip with photo of distribution board.', createdAt: daysAgoIso(1) },
-        { id: 'ev_5', ticketId: 'tkt_2', actorName: 'Lesego Modise', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Tebogo Motsumi (Sparkline Electrical BW).', createdAt: daysAgoIso(0.7) },
+        { id: 'ev_4', ticketId: 'tkt_2', actorName: 'Rutendo Mashingaidze', actorRole: 'tenant', type: 'created', message: 'Reported emergency breaker trip with photo of distribution board.', createdAt: daysAgoIso(1) },
+        { id: 'ev_5', ticketId: 'tkt_2', actorName: 'Chipo Chigumba', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Blessing Chirwa (Sparkline Electrical ZW).', createdAt: daysAgoIso(0.7) },
       ],
     },
     {
       id: 'tkt_3',
       code: 'LWP-1044',
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_3b',
-      vendorId: 'ven_kabelo',
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_3b',
+      vendorId: 'ven_garikai',
       category: 'roofing',
       title: 'Damp plaster stain near living room cornice',
       description:
@@ -589,37 +585,37 @@ function createKalahariWorkspace(): LolwapaState {
       slaDueAt: hoursFromNowIso(28),
       createdAt: daysAgoIso(1),
       events: [
-        { id: 'ev_6', ticketId: 'tkt_3', actorName: 'Lesego Modise', actorRole: 'manager', type: 'created', message: 'Created inspection ticket during unit turnover walkthrough.', createdAt: daysAgoIso(1) },
+        { id: 'ev_6', ticketId: 'tkt_3', actorName: 'Chipo Chigumba', actorRole: 'manager', type: 'created', message: 'Created inspection ticket during unit turnover walkthrough.', createdAt: daysAgoIso(1) },
       ],
     },
     {
       id: 'tkt_4',
       code: 'LWP-1045',
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_2a',
-      tenantId: 'ten_lorato',
-      vendorId: 'ven_kagiso',
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_2a',
+      tenantId: 'ten_nyasha',
+      vendorId: 'ven_tawanda',
       category: 'plumbing',
-      title: 'Low hot water pressure in master bathroom',
-      description: 'Geyser heats up normally, but hot water pressure in the main shower has dropped noticeably over the past 3 days.',
+      title: 'Low hot water pressure from solar geyser',
+      description: 'Solar geyser heats up normally, but hot water pressure in the main shower has dropped noticeably over the past 3 days.',
       urgency: 'medium',
       status: 'assigned',
       photos: [],
       slaDueAt: hoursFromNowIso(42),
       createdAt: daysAgoIso(0.5),
       events: [
-        { id: 'ev_7', ticketId: 'tkt_4', actorName: 'Lorato Ndlovu', actorRole: 'tenant', type: 'created', message: 'Submitted via tenant portal.', createdAt: daysAgoIso(0.5) },
-        { id: 'ev_8', ticketId: 'tkt_4', actorName: 'Lesego Modise', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Kagiso Rantao (Gaborone Rapid Plumbing).', createdAt: daysAgoIso(0.3) },
+        { id: 'ev_7', ticketId: 'tkt_4', actorName: 'Nyasha Dube', actorRole: 'tenant', type: 'created', message: 'Submitted via tenant portal.', createdAt: daysAgoIso(0.5) },
+        { id: 'ev_8', ticketId: 'tkt_4', actorName: 'Chipo Chigumba', actorRole: 'manager', type: 'vendor_assigned', message: 'Assigned to Tawanda Mpofu (Harare Rapid Plumbing).', createdAt: daysAgoIso(0.3) },
       ],
     },
     {
       id: 'tkt_5',
       code: 'LWP-1046',
-      propertyId: 'prop_ext9',
-      unitId: 'u_e9_g1',
-      tenantId: 'ten_refilwe',
+      propertyId: 'prop_mtpleasant',
+      unitId: 'u_mp_g1',
+      tenantId: 'ten_tariro',
       category: 'security',
-      title: 'Pedestrian gate intercom keypad unresponsive',
+      title: 'Electric gate intercom keypad unresponsive',
       description: 'Number 4 and 7 keys on the front gate keypad no longer register when guests try to buzz Garden Suite G1.',
       urgency: 'low',
       status: 'new',
@@ -627,16 +623,16 @@ function createKalahariWorkspace(): LolwapaState {
       slaDueAt: hoursFromNowIso(96),
       createdAt: daysAgoIso(0.2),
       events: [
-        { id: 'ev_9', ticketId: 'tkt_5', actorName: 'Refilwe Gaobakwe', actorRole: 'tenant', type: 'created', message: 'Logged via tenant portal.', createdAt: daysAgoIso(0.2) },
+        { id: 'ev_9', ticketId: 'tkt_5', actorName: 'Tariro Chitando', actorRole: 'tenant', type: 'created', message: 'Logged via tenant portal.', createdAt: daysAgoIso(0.2) },
       ],
     },
     {
       id: 'tkt_6',
       code: 'LWP-1039',
-      propertyId: 'prop_kgale',
-      unitId: 'u_kv_1a',
-      tenantId: 'ten_thabo',
-      vendorId: 'ven_masego',
+      propertyId: 'prop_borrowdale',
+      unitId: 'u_bb_1a',
+      tenantId: 'ten_rumbi',
+      vendorId: 'ven_vimbai',
       category: 'hvac',
       title: 'Bedroom split-unit AC filter service',
       description: 'Annual filter cleaning and refrigerant top-up ahead of summer heat.',
@@ -646,19 +642,19 @@ function createKalahariWorkspace(): LolwapaState {
       slaDueAt: daysAgoIso(6),
       createdAt: daysAgoIso(10),
       resolvedAt: daysAgoIso(7),
-      costAmount: 950,
+      costAmount: 110,
       events: [
-        { id: 'ev_10', ticketId: 'tkt_6', actorName: 'Thabo Molefe', actorRole: 'tenant', type: 'created', message: 'Requested routine AC service.', createdAt: daysAgoIso(10) },
-        { id: 'ev_11', ticketId: 'tkt_6', actorName: 'Masego Chibana', actorRole: 'vendor', type: 'status_changed', message: 'Cleaned coils, flushed drain line, tested cooling at 18°C. Logged cost P950.00.', createdAt: daysAgoIso(7) },
+        { id: 'ev_10', ticketId: 'tkt_6', actorName: 'Rumbidzai Chikwanda', actorRole: 'tenant', type: 'created', message: 'Requested routine AC service.', createdAt: daysAgoIso(10) },
+        { id: 'ev_11', ticketId: 'tkt_6', actorName: 'Vimbai Kambarami', actorRole: 'vendor', type: 'status_changed', message: 'Cleaned coils, flushed drain line, tested cooling at 18°C. Logged cost $110.00.', createdAt: daysAgoIso(7) },
       ],
     },
     {
       id: 'tkt_7',
       code: 'LWP-1035',
-      propertyId: 'prop_phakalane',
-      unitId: 'u_pg_101',
-      tenantId: 'ten_tumelo',
-      vendorId: 'ven_kagiso',
+      propertyId: 'prop_avondale',
+      unitId: 'u_av_101',
+      tenantId: 'ten_kudzai',
+      vendorId: 'ven_tawanda',
       category: 'plumbing',
       title: 'Replaced garden tap washer and vacuum breaker',
       description: 'Exterior courtyard tap was weeping continuously.',
@@ -668,56 +664,56 @@ function createKalahariWorkspace(): LolwapaState {
       slaDueAt: daysAgoIso(12),
       createdAt: daysAgoIso(16),
       resolvedAt: daysAgoIso(14),
-      costAmount: 620,
+      costAmount: 75,
       events: [
-        { id: 'ev_12', ticketId: 'tkt_7', actorName: 'Kagiso Rantao', actorRole: 'vendor', type: 'status_changed', message: 'Fitted brass tap head and tested under pressure.', createdAt: daysAgoIso(14) },
+        { id: 'ev_12', ticketId: 'tkt_7', actorName: 'Tawanda Mpofu', actorRole: 'vendor', type: 'status_changed', message: 'Fitted brass tap head and tested under pressure.', createdAt: daysAgoIso(14) },
       ],
     },
   ];
 
   const statements: OwnerStatement[] = [
-    { id: 'stmt_1', month: currentMonth, propertyId: 'prop_kgale', propertyName: 'Kgale View Courtyard', ownerName: 'Mpho & Sons Holdings', collected: 11000, outstanding: 21000, maintenanceSpend: 950, managementFee: 1100, netPayable: 8950, generatedAt: daysAgoIso(1), unitCount: 6 },
-    { id: 'stmt_2', month: currentMonth, propertyId: 'prop_phakalane', propertyName: 'Phakalane Gardens', ownerName: 'Naledi Property Trust', collected: 25500, outstanding: 11500, maintenanceSpend: 620, managementFee: 2550, netPayable: 22330, generatedAt: daysAgoIso(1), unitCount: 4 },
-    { id: 'stmt_3', month: currentMonth, propertyId: 'prop_ext9', propertyName: 'Extension 9 Terraces', ownerName: 'Bontle Kgosi', collected: 8400, outstanding: 8400, maintenanceSpend: 0, managementFee: 840, netPayable: 7560, generatedAt: daysAgoIso(1), unitCount: 2 },
+    { id: 'stmt_1', month: currentMonth, propertyId: 'prop_borrowdale', propertyName: 'Borrowdale Brook Villas', ownerName: 'Chikomo & Sons Holdings', collected: 1250, outstanding: 2500, maintenanceSpend: 110, managementFee: 125, netPayable: 1015, generatedAt: daysAgoIso(1), unitCount: 6 },
+    { id: 'stmt_2', month: currentMonth, propertyId: 'prop_avondale', propertyName: 'Avondale Gardens', ownerName: 'Rufaro Property Trust', collected: 3000, outstanding: 1350, maintenanceSpend: 75, managementFee: 300, netPayable: 2625, generatedAt: daysAgoIso(1), unitCount: 4 },
+    { id: 'stmt_3', month: currentMonth, propertyId: 'prop_mtpleasant', propertyName: 'Mount Pleasant Mews', ownerName: 'Tendai Nyoni', collected: 950, outstanding: 950, maintenanceSpend: 0, managementFee: 95, netPayable: 855, generatedAt: daysAgoIso(1), unitCount: 2 },
   ];
 
   const notices: PropertyNotice[] = [
     {
       id: 'not_1',
-      propertyId: 'prop_kgale',
-      title: 'Backup JoJo water booster service — Saturday 09:00',
-      body: 'Scheduled 45-minute flush of the courtyard backup pressure pump this Saturday morning. Municipal water remains connected, though upper floor pressure may dip briefly.',
+      propertyId: 'prop_borrowdale',
+      title: 'Borehole & JoJo booster pump service — Saturday 09:00',
+      body: 'Scheduled 45-minute flush of the courtyard borehole pressure pump this Saturday morning. Tank supply remains connected, though upper floor pressure may dip briefly.',
       category: 'water_power',
       publishedAt: daysAgoIso(1),
-      authorName: 'Lesego Modise',
+      authorName: 'Chipo Chigumba',
     },
     {
       id: 'not_2',
-      propertyId: 'prop_kgale',
-      title: 'Monthly pedestrian gate code rotated',
-      body: 'Your updated visitor intercom pin for December is 4819#. Please do not share the main access code with delivery couriers outside business hours.',
+      propertyId: 'prop_borrowdale',
+      title: 'Monthly pedestrian gate intercom pin rotated',
+      body: 'Your updated visitor intercom pin for December is 4819#. Please do not share the main access code with delivery riders outside business hours.',
       category: 'security',
       publishedAt: daysAgoIso(4),
-      authorName: 'Kalahari Security Desk',
+      authorName: 'Zambezi Security Desk',
     },
     {
       id: 'not_3',
-      propertyId: 'prop_kgale',
+      propertyId: 'prop_borrowdale',
       title: 'Zero-fee local payments now live via DiscHub',
-      body: 'You can now settle rent directly from this portal using Orange Money, MyZaka, Smega, FNB Pay2Cell, or bank card with instant PDF receipt issuance.',
+      body: 'You can now settle rent directly from this portal using EcoCash, InnBucks, O\'mari, ZimSwitch, Paynow, or bank card with instant PDF receipt issuance.',
       category: 'billing',
       publishedAt: daysAgoIso(7),
-      authorName: 'Tshepo Mokoena',
+      authorName: 'Tatenda Mutasa',
     },
   ];
 
   const messages: TenantMessage[] = [
     {
       id: 'msg_1',
-      tenantId: 'ten_thabo',
-      senderName: 'Lesego Modise',
+      tenantId: 'ten_rumbi',
+      senderName: 'Chipo Chigumba',
       senderRole: 'manager',
-      body: 'Hi Thabo, Kagiso from Gaborone Rapid Plumbing is scheduled to finish the kitchen P-trap seal replacement today at 14:30. Let us know if the gate needs to be buzzed.',
+      body: 'Hi Rumbi, Tawanda from Harare Rapid Plumbing is scheduled to finish the kitchen P-trap seal replacement today at 14:30. Let us know if the gate needs to be buzzed.',
       createdAt: daysAgoIso(0.4),
     },
   ];
@@ -737,37 +733,37 @@ function createKalahariWorkspace(): LolwapaState {
   };
 }
 
-function createOkavangoWorkspace(): LolwapaState {
+function createMsasaWorkspace(): LolwapaState {
   const currentMonth = getCurrentMonthKey();
   const org: Organization = {
-    id: 'org_okavango',
-    name: 'Okavango Urban Living',
-    slug: 'okavango-living',
-    customDomain: 'residents.okavangoliving.co.bw',
-    timezone: 'Africa/Gaborone',
-    currency: 'BWP',
+    id: 'org_msasa',
+    name: 'Msasa Urban Living',
+    slug: 'msasa-living',
+    customDomain: 'residents.msasaliving.co.zw',
+    timezone: 'Africa/Harare',
+    currency: 'USD',
     brandColor: '#1D4ED8',
     logoUrl: '',
     plan: 'growth',
     status: 'active',
     unitQuota: 80,
-    adminEmail: 'keabetswe@okavangoliving.co.bw',
-    dischubMerchantId: 'DH-BW-91042',
-    enabledPaymentRails: ['orange_money', 'myzaka', 'smega', 'fnb_pay2cell'],
+    adminEmail: 'kudzai@msasaliving.co.zw',
+    dischubMerchantId: 'DH-ZW-91042',
+    enabledPaymentRails: ['ecocash', 'innbucks', 'omari', 'zimswitch', 'paynow'],
     createdAt: daysAgoIso(190),
   };
 
-  const propId = 'prop_okv_cbd';
+  const propId = 'prop_msasa_cbd';
   const units: Unit[] = [
-    { id: 'u_okv_1', propertyId: propId, label: 'Loft 401', bedrooms: 2, monthlyRent: 9800, status: 'occupied', currentTenantId: 'ten_okv_1' },
-    { id: 'u_okv_2', propertyId: propId, label: 'Loft 402', bedrooms: 2, monthlyRent: 9800, status: 'occupied', currentTenantId: 'ten_okv_2' },
-    { id: 'u_okv_3', propertyId: propId, label: 'Penthouse 501', bedrooms: 3, monthlyRent: 16500, status: 'occupied', currentTenantId: 'ten_okv_3' },
-    { id: 'u_okv_4', propertyId: propId, label: 'Studio 204', bedrooms: 1, monthlyRent: 6400, status: 'vacant' },
+    { id: 'u_msa_1', propertyId: propId, label: 'Loft 401', bedrooms: 2, monthlyRent: 950, status: 'occupied', currentTenantId: 'ten_msa_1' },
+    { id: 'u_msa_2', propertyId: propId, label: 'Loft 402', bedrooms: 2, monthlyRent: 950, status: 'occupied', currentTenantId: 'ten_msa_2' },
+    { id: 'u_msa_3', propertyId: propId, label: 'Penthouse 501', bedrooms: 3, monthlyRent: 1650, status: 'occupied', currentTenantId: 'ten_msa_3' },
+    { id: 'u_msa_4', propertyId: propId, label: 'Studio 204', bedrooms: 1, monthlyRent: 620, status: 'vacant' },
   ];
   const tenants: Tenant[] = [
-    { id: 'ten_okv_1', fullName: 'Mphoetsile Banda', phone: '+267 72 304 119', email: 'mpho.banda@gmail.com', propertyId: propId, unitId: 'u_okv_1', leaseStart: '2026-02-01', leaseEnd: '2027-01-31', monthlyRent: 9800, status: 'active', portalToken: 'tok_okv_401' },
-    { id: 'ten_okv_2', fullName: 'Kgomotso Pilane', phone: '+267 71 802 440', email: 'kpilane@fnb.co.bw', propertyId: propId, unitId: 'u_okv_2', leaseStart: '2026-03-01', leaseEnd: '2027-02-28', monthlyRent: 9800, status: 'active', portalToken: 'tok_okv_402' },
-    { id: 'ten_okv_3', fullName: 'Oratile Setlhare', phone: '+267 74 510 229', email: 'oratile@setlharelaw.bw', propertyId: propId, unitId: 'u_okv_3', leaseStart: '2026-12-01', leaseEnd: '2027-11-30', monthlyRent: 16500, status: 'active', portalToken: 'tok_okv_501' },
+    { id: 'ten_msa_1', fullName: 'Munashe Banda', phone: '+263 77 304 1190', email: 'munashe.banda@gmail.com', propertyId: propId, unitId: 'u_msa_1', leaseStart: '2026-02-01', leaseEnd: '2027-01-31', monthlyRent: 950, status: 'active', portalToken: 'tok_msa_401' },
+    { id: 'ten_msa_2', fullName: 'Tapiwa Mapfumo', phone: '+263 78 802 4401', email: 'tapiwa@cbz.co.zw', propertyId: propId, unitId: 'u_msa_2', leaseStart: '2026-03-01', leaseEnd: '2027-02-28', monthlyRent: 950, status: 'active', portalToken: 'tok_msa_402' },
+    { id: 'ten_msa_3', fullName: 'Fadzai Mukono', phone: '+263 71 510 2290', email: 'fadzai@mukonolaw.co.zw', propertyId: propId, unitId: 'u_msa_3', leaseStart: '2026-12-01', leaseEnd: '2027-11-30', monthlyRent: 1650, status: 'active', portalToken: 'tok_msa_501' },
   ];
 
   return {
@@ -776,23 +772,23 @@ function createOkavangoWorkspace(): LolwapaState {
       reminders: defaultReminders(),
       slas: defaultSlas(),
       team: [
-        { id: 'tm_okv_1', name: 'Keabetswe Moagi', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(190) },
+        { id: 'tm_msa_1', name: 'Kudzai Chikwanha', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(190) },
       ],
     },
     properties: [
       {
         id: propId,
-        name: 'CBD Skyline Lofts',
-        address: 'Plot 54355, New CBD, Gaborone',
-        ownerName: 'Okavango REIT Partners',
-        ownerEmail: 'ops@okavangoreit.co.bw',
+        name: 'Samora Skyline Lofts',
+        address: '45 Samora Machel Ave, CBD, Harare',
+        ownerName: 'Msasa REIT Partners',
+        ownerEmail: 'ops@msasareit.co.zw',
         imageUrl: IMG_ESTATE,
         createdAt: daysAgoIso(190),
       },
     ],
     units,
     leases: tenants.map((t, idx) => ({
-      id: `lease_okv_${idx}`,
+      id: `lease_msa_${idx}`,
       unitId: t.unitId,
       propertyId: t.propertyId,
       tenantId: t.id,
@@ -805,40 +801,40 @@ function createOkavangoWorkspace(): LolwapaState {
     tenants,
     invoices: [
       {
-        id: 'inv_okv_1',
+        id: 'inv_msa_1',
         month: currentMonth,
         propertyId: propId,
-        unitId: 'u_okv_1',
-        tenantId: 'ten_okv_1',
-        amountDue: 9800,
-        amountPaid: 9800,
+        unitId: 'u_msa_1',
+        tenantId: 'ten_msa_1',
+        amountDue: 950,
+        amountPaid: 950,
         status: 'paid',
         dueDate: daysAgoDate(2),
         payments: [
-          { id: 'pay_okv_1', invoiceId: 'inv_okv_1', tenantId: 'ten_okv_1', amount: 9800, method: 'orange_money', reference: 'DH-OM-551920', paidAt: daysAgoIso(2), receiptNumber: 'RCP-OKV-01', gateway: 'dischub' },
+          { id: 'pay_msa_1', invoiceId: 'inv_msa_1', tenantId: 'ten_msa_1', amount: 950, method: 'ecocash', reference: 'DH-ECO-551920', paidAt: daysAgoIso(2), receiptNumber: 'RCP-MSA-01', gateway: 'dischub' },
         ],
       },
       {
-        id: 'inv_okv_2',
+        id: 'inv_msa_2',
         month: currentMonth,
         propertyId: propId,
-        unitId: 'u_okv_2',
-        tenantId: 'ten_okv_2',
-        amountDue: 9800,
-        amountPaid: 9800,
+        unitId: 'u_msa_2',
+        tenantId: 'ten_msa_2',
+        amountDue: 950,
+        amountPaid: 950,
         status: 'paid',
         dueDate: daysAgoDate(2),
         payments: [
-          { id: 'pay_okv_2', invoiceId: 'inv_okv_2', tenantId: 'ten_okv_2', amount: 9800, method: 'fnb_pay2cell', reference: 'DH-FNB-551999', paidAt: daysAgoIso(1), receiptNumber: 'RCP-OKV-02', gateway: 'dischub' },
+          { id: 'pay_msa_2', invoiceId: 'inv_msa_2', tenantId: 'ten_msa_2', amount: 950, method: 'zimswitch', reference: 'DH-ZIM-551999', paidAt: daysAgoIso(1), receiptNumber: 'RCP-MSA-02', gateway: 'dischub' },
         ],
       },
       {
-        id: 'inv_okv_3',
+        id: 'inv_msa_3',
         month: currentMonth,
         propertyId: propId,
-        unitId: 'u_okv_3',
-        tenantId: 'ten_okv_3',
-        amountDue: 16500,
+        unitId: 'u_msa_3',
+        tenantId: 'ten_msa_3',
+        amountDue: 1650,
         amountPaid: 0,
         status: 'overdue',
         dueDate: daysAgoDate(9),
@@ -847,26 +843,26 @@ function createOkavangoWorkspace(): LolwapaState {
     ],
     tickets: [
       {
-        id: 'tkt_okv_1',
-        code: 'OKV-201',
+        id: 'tkt_msa_1',
+        code: 'MSA-201',
         propertyId: propId,
-        unitId: 'u_okv_3',
-        tenantId: 'ten_okv_3',
+        unitId: 'u_msa_3',
+        tenantId: 'ten_msa_3',
         category: 'hvac',
         title: 'Living room ducted aircon thermostat reset',
-        description: 'Wall thermostat displays E4 fault after afternoon power surge.',
+        description: 'Wall thermostat displays E4 fault after ZESA power surge.',
         urgency: 'high',
         status: 'new',
         photos: [],
         slaDueAt: hoursFromNowIso(14),
         createdAt: daysAgoIso(0.5),
         events: [
-          { id: 'ev_okv_1', ticketId: 'tkt_okv_1', actorName: 'Oratile Setlhare', actorRole: 'tenant', type: 'created', message: 'Reported via tenant portal.', createdAt: daysAgoIso(0.5) },
+          { id: 'ev_msa_1', ticketId: 'tkt_msa_1', actorName: 'Fadzai Mukono', actorRole: 'tenant', type: 'created', message: 'Reported via tenant portal.', createdAt: daysAgoIso(0.5) },
         ],
       },
     ],
     vendors: [
-      { id: 'ven_okv_1', name: 'Tebogo Motsumi', company: 'Sparkline Electrical BW', trade: 'electrical', phone: '+267 74 883 109', email: 'tebogo@sparkline.co.bw', portalToken: 'vtok_okv_elec' },
+      { id: 'ven_msa_1', name: 'Blessing Chirwa', company: 'Sparkline Electrical ZW', trade: 'electrical', phone: '+263 78 883 1094', email: 'blessing@sparklinezw.co.zw', portalToken: 'vtok_msa_elec' },
     ],
     statements: [],
     notices: [],
@@ -874,36 +870,36 @@ function createOkavangoWorkspace(): LolwapaState {
   };
 }
 
-function createZambeziWorkspace(): LolwapaState {
+function createMatoposWorkspace(): LolwapaState {
   const currentMonth = getCurrentMonthKey();
   const org: Organization = {
-    id: 'org_zambezi',
-    name: 'Zambezi Crest Properties',
-    slug: 'zambezi-crest',
-    customDomain: 'rent.zambezicrest.co.zw',
+    id: 'org_matopos',
+    name: 'Matopos Heritage Estates',
+    slug: 'matopos-estates',
+    customDomain: 'rent.matoposestates.co.zw',
     timezone: 'Africa/Harare',
-    currency: 'USD',
+    currency: 'ZWG',
     brandColor: '#7C3AED',
     logoUrl: '',
     plan: 'growth',
     status: 'active',
     unitQuota: 120,
-    adminEmail: 'tatenda@zambezicrest.co.zw',
-    dischubMerchantId: 'DH-ZW-40218',
-    enabledPaymentRails: ['ecocash', 'innbucks', 'omari', 'zimswitch', 'paynow', 'visa_mastercard'],
+    adminEmail: 'nomsa@matoposestates.co.zw',
+    dischubMerchantId: 'DH-ZW-55310',
+    enabledPaymentRails: ['ecocash', 'zimswitch', 'paynow', 'omari', 'innbucks'],
     createdAt: daysAgoIso(125),
   };
 
-  const propId = 'prop_zam_borrowdale';
+  const propId = 'prop_mat_suburbs';
   const units: Unit[] = [
-    { id: 'u_zam_1', propertyId: propId, label: 'Villa 1', bedrooms: 4, monthlyRent: 1850, status: 'occupied', currentTenantId: 'ten_zam_1' },
-    { id: 'u_zam_2', propertyId: propId, label: 'Villa 2', bedrooms: 3, monthlyRent: 1450, status: 'occupied', currentTenantId: 'ten_zam_2' },
-    { id: 'u_zam_3', propertyId: propId, label: 'Villa 3', bedrooms: 3, monthlyRent: 1450, status: 'occupied', currentTenantId: 'ten_zam_3' },
+    { id: 'u_mat_1', propertyId: propId, label: 'Townhouse 1', bedrooms: 4, monthlyRent: 28500, status: 'occupied', currentTenantId: 'ten_mat_1' },
+    { id: 'u_mat_2', propertyId: propId, label: 'Townhouse 2', bedrooms: 3, monthlyRent: 22400, status: 'occupied', currentTenantId: 'ten_mat_2' },
+    { id: 'u_mat_3', propertyId: propId, label: 'Townhouse 3', bedrooms: 3, monthlyRent: 22400, status: 'occupied', currentTenantId: 'ten_mat_3' },
   ];
   const tenants: Tenant[] = [
-    { id: 'ten_zam_1', fullName: 'Rumbidzai Chikwanda', phone: '+263 77 219 8821', email: 'rumbi@chikwanda.co.zw', propertyId: propId, unitId: 'u_zam_1', leaseStart: '2026-01-01', leaseEnd: '2026-12-31', monthlyRent: 1850, status: 'active', portalToken: 'tok_zam_v1' },
-    { id: 'ten_zam_2', fullName: 'Farai Moyo', phone: '+263 77 440 1209', email: 'farai.moyo@gmail.com', propertyId: propId, unitId: 'u_zam_2', leaseStart: '2026-04-01', leaseEnd: '2027-03-31', monthlyRent: 1450, status: 'active', portalToken: 'tok_zam_v2' },
-    { id: 'ten_zam_3', fullName: 'Nyasha Dube', phone: '+263 78 302 9912', email: 'nyasha.dube@harare.co.zw', propertyId: propId, unitId: 'u_zam_3', leaseStart: '2026-05-01', leaseEnd: '2027-04-30', monthlyRent: 1450, status: 'active', portalToken: 'tok_zam_v3' },
+    { id: 'ten_mat_1', fullName: 'Thabani Ncube', phone: '+263 77 219 4421', email: 'thabani@ncube.co.zw', propertyId: propId, unitId: 'u_mat_1', leaseStart: '2026-07-01', leaseEnd: '2027-06-30', monthlyRent: 28500, status: 'active', portalToken: 'tok_mat_t1' },
+    { id: 'ten_mat_2', fullName: 'Sithembiso Ndlovu', phone: '+263 77 440 7709', email: 'sithembiso@gmail.com', propertyId: propId, unitId: 'u_mat_2', leaseStart: '2026-04-01', leaseEnd: '2027-03-31', monthlyRent: 22400, status: 'active', portalToken: 'tok_mat_t2' },
+    { id: 'ten_mat_3', fullName: 'Bongani Khumalo', phone: '+263 78 302 1112', email: 'bongani@bulawayo.co.zw', propertyId: propId, unitId: 'u_mat_3', leaseStart: '2026-05-01', leaseEnd: '2027-04-30', monthlyRent: 22400, status: 'active', portalToken: 'tok_mat_t3' },
   ];
 
   return {
@@ -912,23 +908,23 @@ function createZambeziWorkspace(): LolwapaState {
       reminders: defaultReminders(),
       slas: defaultSlas(),
       team: [
-        { id: 'tm_zam_1', name: 'Tatenda Mutasa', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(125) },
+        { id: 'tm_mat_1', name: 'Nomsa Sibanda', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(125) },
       ],
     },
     properties: [
       {
         id: propId,
-        name: 'Borrowdale Brook Villas',
-        address: '18 Brooke Drive, Borrowdale, Harare',
-        ownerName: 'Zambezi Holdings Ltd',
-        ownerEmail: 'board@zambeziholdings.co.zw',
+        name: 'Suburbs Courtyard',
+        address: '12 Cecil Avenue, Suburbs, Bulawayo',
+        ownerName: 'Matopos Holdings Pvt Ltd',
+        ownerEmail: 'board@matoposholdings.co.zw',
         imageUrl: IMG_PHAKALANE,
         createdAt: daysAgoIso(125),
       },
     ],
     units,
     leases: tenants.map((t, idx) => ({
-      id: `lease_zam_${idx}`,
+      id: `lease_mat_${idx}`,
       unitId: t.unitId,
       propertyId: t.propertyId,
       tenantId: t.id,
@@ -941,40 +937,40 @@ function createZambeziWorkspace(): LolwapaState {
     tenants,
     invoices: [
       {
-        id: 'inv_zam_1',
+        id: 'inv_mat_1',
         month: currentMonth,
         propertyId: propId,
-        unitId: 'u_zam_1',
-        tenantId: 'ten_zam_1',
-        amountDue: 1850,
-        amountPaid: 1850,
+        unitId: 'u_mat_1',
+        tenantId: 'ten_mat_1',
+        amountDue: 28500,
+        amountPaid: 28500,
         status: 'paid',
         dueDate: daysAgoDate(2),
         payments: [
-          { id: 'pay_zam_1', invoiceId: 'inv_zam_1', tenantId: 'ten_zam_1', amount: 1850, method: 'ecocash', reference: 'DH-ECO-22104', paidAt: daysAgoIso(2), receiptNumber: 'RCP-ZAM-01', gateway: 'dischub' },
+          { id: 'pay_mat_1', invoiceId: 'inv_mat_1', tenantId: 'ten_mat_1', amount: 28500, method: 'ecocash', reference: 'DH-ECO-22104', paidAt: daysAgoIso(2), receiptNumber: 'RCP-MAT-01', gateway: 'dischub' },
         ],
       },
       {
-        id: 'inv_zam_2',
+        id: 'inv_mat_2',
         month: currentMonth,
         propertyId: propId,
-        unitId: 'u_zam_2',
-        tenantId: 'ten_zam_2',
-        amountDue: 1450,
-        amountPaid: 1450,
+        unitId: 'u_mat_2',
+        tenantId: 'ten_mat_2',
+        amountDue: 22400,
+        amountPaid: 22400,
         status: 'paid',
         dueDate: daysAgoDate(2),
         payments: [
-          { id: 'pay_zam_2', invoiceId: 'inv_zam_2', tenantId: 'ten_zam_2', amount: 1450, method: 'paynow', reference: 'DH-PNW-22109', paidAt: daysAgoIso(1), receiptNumber: 'RCP-ZAM-02', gateway: 'dischub' },
+          { id: 'pay_mat_2', invoiceId: 'inv_mat_2', tenantId: 'ten_mat_2', amount: 22400, method: 'paynow', reference: 'DH-PNW-22109', paidAt: daysAgoIso(1), receiptNumber: 'RCP-MAT-02', gateway: 'dischub' },
         ],
       },
       {
-        id: 'inv_zam_3',
+        id: 'inv_mat_3',
         month: currentMonth,
         propertyId: propId,
-        unitId: 'u_zam_3',
-        tenantId: 'ten_zam_3',
-        amountDue: 1450,
+        unitId: 'u_mat_3',
+        tenantId: 'ten_mat_3',
+        amountDue: 22400,
         amountPaid: 0,
         status: 'due',
         dueDate: daysAgoDate(-2),
@@ -989,22 +985,22 @@ function createZambeziWorkspace(): LolwapaState {
   };
 }
 
-function createSandtonWorkspace(): LolwapaState {
+function createVicFallsWorkspace(): LolwapaState {
   const org: Organization = {
-    id: 'org_sandton',
-    name: 'Sandton Horizon Group',
-    slug: 'sandton-horizon',
-    customDomain: 'app.sandtonhorizon.co.za',
-    timezone: 'Africa/Johannesburg',
-    currency: 'ZAR',
+    id: 'org_vicfalls',
+    name: 'Victoria Falls Lodge Group',
+    slug: 'vicfalls-lodges',
+    customDomain: 'portal.vicfallslodges.co.zw',
+    timezone: 'Africa/Harare',
+    currency: 'USD',
     brandColor: '#B45309',
     logoUrl: '',
     plan: 'starter',
     status: 'trial',
     unitQuota: 40,
-    adminEmail: 'lerato@sandtonhorizon.co.za',
-    dischubMerchantId: 'DH-ZA-11904',
-    enabledPaymentRails: ['fnb_pay2cell', 'visa_mastercard'],
+    adminEmail: 'dumisani@vicfallslodges.co.zw',
+    dischubMerchantId: 'DH-ZW-11904',
+    enabledPaymentRails: ['ecocash', 'innbucks', 'paynow', 'visa_mastercard'],
     createdAt: daysAgoIso(12),
   };
 
@@ -1014,23 +1010,23 @@ function createSandtonWorkspace(): LolwapaState {
       reminders: defaultReminders(),
       slas: defaultSlas(),
       team: [
-        { id: 'tm_za_1', name: 'Lerato Khumalo', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(12) },
+        { id: 'tm_vf_1', name: 'Dumisani Nkomo', email: org.adminEmail, role: 'owner', status: 'active', invitedAt: daysAgoIso(12) },
       ],
     },
     properties: [
       {
-        id: 'prop_za_1',
-        name: 'Morningside Courtyard',
-        address: '42 Rivonia Rd, Morningside, Sandton',
-        ownerName: 'Horizon Capital',
-        ownerEmail: 'assets@horizoncap.co.za',
+        id: 'prop_vf_1',
+        name: 'Zambezi River Suites',
+        address: '88 Courtney Selous Crescent, Victoria Falls',
+        ownerName: 'Falls Horizon Capital',
+        ownerEmail: 'assets@fallshorizon.co.zw',
         imageUrl: IMG_KGALE,
         createdAt: daysAgoIso(12),
       },
     ],
     units: [
-      { id: 'u_za_1', propertyId: 'prop_za_1', label: 'Suite 101', bedrooms: 2, monthlyRent: 16500, status: 'vacant' },
-      { id: 'u_za_2', propertyId: 'prop_za_1', label: 'Suite 102', bedrooms: 2, monthlyRent: 16500, status: 'vacant' },
+      { id: 'u_vf_1', propertyId: 'prop_vf_1', label: 'Suite 101', bedrooms: 2, monthlyRent: 1200, status: 'vacant' },
+      { id: 'u_vf_2', propertyId: 'prop_vf_1', label: 'Suite 102', bedrooms: 2, monthlyRent: 1200, status: 'vacant' },
     ],
     leases: [],
     tenants: [],
@@ -1044,43 +1040,43 @@ function createSandtonWorkspace(): LolwapaState {
 }
 
 function createInitialPlatformSeed(): MultiTenantPlatformState {
-  const kalahari = createKalahariWorkspace();
-  const okavango = createOkavangoWorkspace();
-  const zambezi = createZambeziWorkspace();
-  const sandton = createSandtonWorkspace();
+  const zambezi = createZambeziCrestWorkspace();
+  const msasa = createMsasaWorkspace();
+  const matopos = createMatoposWorkspace();
+  const vicfalls = createVicFallsWorkspace();
 
   return {
-    activeOrgId: kalahari.settings.org.id,
+    activeOrgId: zambezi.settings.org.id,
     platformFeeRate: 1.5,
     workspaces: {
-      [kalahari.settings.org.id]: kalahari,
-      [okavango.settings.org.id]: okavango,
       [zambezi.settings.org.id]: zambezi,
-      [sandton.settings.org.id]: sandton,
+      [msasa.settings.org.id]: msasa,
+      [matopos.settings.org.id]: matopos,
+      [vicfalls.settings.org.id]: vicfalls,
     },
     auditLog: [
       {
         id: 'aud_1',
         timestamp: daysAgoIso(0.2),
         actor: 'Super Admin',
-        action: 'Enabled Orange Money, MyZaka & Smega local rails via DiscHub Gateway',
-        targetOrgName: 'Kalahari Estates',
+        action: 'Enabled EcoCash, InnBucks, O\'mari & ZimSwitch local rails via DiscHub Gateway',
+        targetOrgName: 'Zambezi Crest Properties',
         category: 'gateway',
       },
       {
         id: 'aud_2',
         timestamp: daysAgoIso(2),
         actor: 'Super Admin',
-        action: 'Upgraded unit quota from 80 to 120 units (Growth plan)',
-        targetOrgName: 'Zambezi Crest Properties',
+        action: 'Upgraded unit quota from 80 to 120 units (Growth plan · ZWG billing)',
+        targetOrgName: 'Matopos Heritage Estates',
         category: 'billing',
       },
       {
         id: 'aud_3',
         timestamp: daysAgoIso(12),
         actor: 'Super Admin',
-        action: 'Provisioned isolated tenant workspace sandton-horizon.lolwapa.app',
-        targetOrgName: 'Sandton Horizon Group',
+        action: 'Provisioned isolated tenant workspace vicfalls-lodges.lolwapa.app',
+        targetOrgName: 'Victoria Falls Lodge Group',
         category: 'provisioning',
       },
     ],
@@ -1201,16 +1197,18 @@ function getEffectiveState(): LolwapaState {
 }
 
 function findTenantWorkspace(token: string): { orgId: string; ws: LolwapaState; tenant: Tenant } | null {
+  const normalizedToken = token === 'tok_thabo_1a' ? 'tok_rumbi_1a' : token;
   for (const [orgId, ws] of Object.entries(platform.workspaces)) {
-    const tenant = ws.tenants.find((t) => t.portalToken === token);
+    const tenant = ws.tenants.find((t) => t.portalToken === normalizedToken);
     if (tenant) return { orgId, ws, tenant };
   }
   return null;
 }
 
 function findVendorWorkspace(token: string): { orgId: string; ws: LolwapaState; vendor: Vendor } | null {
+  const normalizedToken = token === 'vtok_kagiso_plumb' ? 'vtok_tawanda_plumb' : token;
   for (const [orgId, ws] of Object.entries(platform.workspaces)) {
-    const vendor = ws.vendors.find((v) => v.portalToken === token);
+    const vendor = ws.vendors.find((v) => v.portalToken === normalizedToken);
     if (vendor) return { orgId, ws, vendor };
   }
   return null;
@@ -1344,13 +1342,23 @@ export const lolwapaApi = {
       }
     );
 
+    const toUsdMultiplier: Record<CurrencyCode, number> = {
+      USD: 1,
+      ZWG: 1 / 26,
+      ZAR: 1 / 18.2,
+      BWP: 1 / 13.5,
+    };
+
     return {
       activeOrgId: platform.activeOrgId,
       totalOrgs: organizations.length,
       activeOrgs: organizations.filter((o) => o.status === 'active').length,
       totalUnits: organizations.reduce((acc, o) => acc + o.unitsUsed, 0),
       totalProperties: organizations.reduce((acc, o) => acc + o.propertiesCount, 0),
-      monthlyPlatformGmv: organizations.reduce((acc, o) => acc + o.monthlyGmv, 0),
+      monthlyPlatformGmv: organizations.reduce(
+        (acc, o) => acc + Math.round(o.monthlyGmv * (toUsdMultiplier[o.currency] ?? 1)),
+        0
+      ),
       platformFeeRate: platform.platformFeeRate,
       organizations,
       auditLog: platform.auditLog,
@@ -2582,8 +2590,8 @@ export const lolwapaApi = {
       managerContact: {
         name: manager?.name ?? ws.settings.org.name,
         email: manager?.email ?? ws.settings.org.adminEmail,
-        phone: '+267 391 4402',
-        emergencyPhone: '+267 71 999 402',
+        phone: '+263 24 270 4402',
+        emergencyPhone: '+263 77 999 4020',
       },
       amountDueNow,
       nextDueDate,
@@ -2663,7 +2671,7 @@ export const lolwapaApi = {
       openInv.id,
       {
         amount: input.amount,
-        method: 'fnb_pay2cell',
+        method: 'zimswitch',
         reference: input.reference,
         proofUrl: input.proofUrl,
       },
@@ -2725,7 +2733,7 @@ export const lolwapaApi = {
   async initiatePublicRentPayment(
     token: string,
     amount: number,
-    paymentRail: DiscHubLocalRail = 'orange_money',
+    paymentRail: DiscHubLocalRail = 'ecocash',
     payerAccount?: string
   ): Promise<PaynowInitiateResponse> {
     await simulateNetwork(260);
@@ -2759,7 +2767,7 @@ export const lolwapaApi = {
     return {
       reference: ref,
       pollUrl: `/public/rent/status?ref=${ref}`,
-      redirectUrl: `https://pay.dischub.co.bw/checkout/${paymentRail}?ref=${ref}`,
+      redirectUrl: `https://pay.dischub.co.zw/checkout/${paymentRail}?ref=${ref}`,
       amount,
       currency: match.ws.settings.org.currency,
       expiresAt: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
@@ -2783,13 +2791,13 @@ export const lolwapaApi = {
     let sess = dischubSessions.get(ref);
     if (!sess) {
       const desiredOutcome = ref.toLowerCase().includes('fail') ? 'failed' : 'paid';
-      const fallbackMatch = findTenantWorkspace(tokenFallback ?? 'tok_thabo_1a');
+      const fallbackMatch = findTenantWorkspace(tokenFallback ?? 'tok_rumbi_1a');
       sess = {
         ref,
         orgId: fallbackMatch?.orgId ?? platform.activeOrgId,
-        token: tokenFallback ?? 'tok_thabo_1a',
-        amount: 4000,
-        paymentRail: 'orange_money',
+        token: tokenFallback ?? 'tok_rumbi_1a',
+        amount: 450,
+        paymentRail: 'ecocash',
         createdAt: Date.now(),
         pollCount: 0,
         desiredOutcome,

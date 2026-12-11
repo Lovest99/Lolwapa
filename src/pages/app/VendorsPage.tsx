@@ -186,7 +186,7 @@ export const VendorsPage: React.FC = () => {
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl sm:text-[26px] font-bold text-slate-950 tracking-tight leading-tight">
+          <h1 className="text-2xl sm:text-[26px] font-bold text-gradient-slate tracking-tight leading-tight">
             Vendors
           </h1>
           <p className="text-sm text-slate-500 mt-1">
@@ -356,7 +356,7 @@ export const VendorsPage: React.FC = () => {
             <Input
               label="Contact name"
               required
-              placeholder="e.g. Kagiso Rantao"
+              placeholder="e.g. Tawanda Mpofu"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               onBlur={(e) => validateField('name', e.target.value)}
@@ -365,7 +365,7 @@ export const VendorsPage: React.FC = () => {
             <Input
               label="Company"
               required
-              placeholder="e.g. Gaborone Rapid Plumbing"
+              placeholder="e.g. Harare Rapid Plumbing"
               value={form.company}
               onChange={(e) => setForm({ ...form, company: e.target.value })}
               onBlur={(e) => validateField('company', e.target.value)}
@@ -382,7 +382,7 @@ export const VendorsPage: React.FC = () => {
             <Input
               label="Phone"
               required
-              placeholder="+267 71 605 221"
+              placeholder="+263 77 605 2210"
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
               onBlur={(e) => validateField('phone', e.target.value)}
@@ -392,7 +392,7 @@ export const VendorsPage: React.FC = () => {
               label="Email"
               type="email"
               required
-              placeholder="dispatch@vendor.co.bw"
+              placeholder="dispatch@vendor.co.zw"
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
               onBlur={(e) => validateField('email', e.target.value)}

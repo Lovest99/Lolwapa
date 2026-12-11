@@ -32,6 +32,7 @@ import {
   Select,
   useToast,
 } from '../../packages/ui';
+import { AtmosphericShaderCanvas } from '../components/webgl/AtmosphericShaderCanvas';
 
 const HERO_IMAGE = '/src/assets/images/hero_lolwapa_architecture_1796354914710.jpg';
 const INTERIOR_IMAGE = '/src/assets/images/bento_tenant_lifestyle_1796354915836.jpg';
@@ -74,9 +75,9 @@ export const LandingPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] text-slate-950 flex flex-col">
+    <div className="min-h-screen bg-canvas-depth text-slate-950 flex flex-col">
       {/* Strict 3-Zone Top Bar Contract */}
-      <header className="sticky top-0 z-40 h-16 bg-slate-950/88 backdrop-blur-xl border-b border-white/10">
+      <header className="sticky top-0 z-40 h-16 bg-slate-950/92 border-b border-white/10 shadow-[0_6px_24px_-12px_rgba(2,6,23,0.6)]">
         <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-8">
           {/* Zone 1: Official Lolwapa logo & wordmark */}
           <Link to="/" className="whitespace-nowrap shrink-0 hover:opacity-90 transition-opacity">
@@ -113,41 +114,49 @@ export const LandingPage: React.FC = () => {
       </header>
 
       <main className="flex-1">
-        {/* Magnificent Full-Bleed Architectural Hero */}
-        <section className="relative overflow-hidden bg-slate-950 text-white">
+        {/* Magnificent Full-Bleed Architectural Hero with WebGL Atmospheric Depth */}
+        <section className="relative overflow-hidden surface-dark-depth text-white">
           <img
             src={HERO_IMAGE}
-            alt="Contemporary residential courtyard estate in Gaborone at twilight"
+            alt="Contemporary residential courtyard estate in Harare at twilight"
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-75"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-55"
           />
           {/* Layered architectural contrast scrim ensuring >7:1 text legibility */}
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-slate-950/95 via-slate-950/75 to-teal-950/45"
+            className="absolute inset-0 bg-gradient-to-r from-slate-950/92 via-slate-950/70 to-teal-950/45"
+          />
+          <AtmosphericShaderCanvas
+            accentHex="#14B8A6"
+            warmHex="#D97706"
+            intensity={0.95}
+            className="absolute inset-0 w-full h-full opacity-75 mix-blend-screen"
           />
           <div
             aria-hidden="true"
             className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-slate-950/35"
           />
 
-          <div className="relative max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
+          <div className="relative z-10 max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-16 sm:pt-20 sm:pb-24 lg:pt-24 lg:pb-28">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-stretch">
               {/* Left Dominant Focal Statement */}
               <div className="lg:col-span-7 flex flex-col justify-center space-y-6">
                 <p className="text-xs sm:text-sm font-medium text-teal-300 tracking-wide">
-                  Property Operations · Southern Africa · Multi-Tenant SaaS
+                  Property Operations · Zimbabwe · Multi-Tenant SaaS
                 </p>
 
                 <h1 className="font-display font-bold tracking-tight text-white leading-[1.06] text-[clamp(2.25rem,4.6vw,3.9rem)] max-w-2xl">
-                  Property management built for instant local rent and calm operations.
+                  Property management built for{' '}
+                  <span className="text-gradient-hero">
+                    instant local rent and calm operations.
+                  </span>
                 </h1>
 
                 <p className="text-base sm:text-lg text-slate-200/90 max-w-xl leading-relaxed">
-                  Collect rent via Orange Money, MyZaka, Smega, EcoCash, InnBucks, O&apos;mari,
-                  ZimSwitch, Paynow, and FNB Pay2Cell through DiscHub. Dispatch maintenance
-                  contractors against live SLAs and run multiple estate agencies from one
-                  multi-tenant Super Admin console.
+                  Collect rent via EcoCash, InnBucks, O&apos;mari, ZimSwitch, Paynow, and
+                  Visa/Mastercard through DiscHub. Dispatch maintenance contractors against live
+                  SLAs and run multiple estate agencies from one multi-tenant Super Admin console.
                 </p>
 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
@@ -158,7 +167,7 @@ export const LandingPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigate('/super-admin')}
-                    className="min-h-[48px] px-5 py-2.5 rounded-xl text-sm sm:text-base font-medium text-white bg-white/10 hover:bg-white/18 border border-white/20 backdrop-blur-sm transition-colors inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
+                    className="min-h-[48px] px-5 py-2.5 rounded-xl text-sm sm:text-base font-medium text-white bg-gradient-to-b from-slate-900/92 to-slate-950/95 hover:from-slate-800/95 hover:to-slate-900/95 border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_10px_24px_-12px_rgba(2,6,23,0.8)] transition-all inline-flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
                   >
                     <Shield className="h-4 w-4 text-teal-300" />
                     Super Admin Console
@@ -182,16 +191,16 @@ export const LandingPage: React.FC = () => {
                 </div>
               </div>
 
-              {/* Right Editorial Live Operations Snapshot Card */}
+              {/* Right Editorial Live Operations Snapshot Card (solid deep obsidian, zero backdrop-blur over WebGL) */}
               <div className="lg:col-span-5 flex flex-col justify-end">
-                <div className="rounded-3xl bg-slate-950/75 backdrop-blur-xl border border-white/15 p-5 sm:p-6 shadow-2xl space-y-5">
+                <div className="rounded-3xl bg-gradient-to-b from-slate-900/92 via-slate-950/94 to-[#040B10]/96 border border-white/15 p-5 sm:p-6 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_26px_54px_-18px_rgba(2,6,23,0.85)] space-y-5">
                   <div className="flex items-center justify-between gap-3 border-b border-white/10 pb-4">
                     <div className="flex items-center gap-3 min-w-0">
                       <LolwapaLogo size="sm" showWordmark={false} tone="light" />
                       <div className="min-w-0">
                         <p className="text-xs text-slate-400">Active workspace</p>
                         <p className="font-display font-bold text-base text-white mt-0.5 truncate">
-                          Kalahari Estates · Gaborone
+                          Zambezi Crest · Harare
                         </p>
                       </div>
                     </div>
@@ -202,9 +211,9 @@ export const LandingPage: React.FC = () => {
                     <div className="rounded-2xl bg-white/6 border border-white/10 p-3.5">
                       <p className="text-xs text-slate-400">Monthly rent roll</p>
                       <p className="font-mono font-bold text-xl text-white tabular-nums mt-1">
-                        P85,800
+                        $10,000
                       </p>
-                      <p className="text-[11px] text-teal-300 mt-1">10 of 12 units occupied</p>
+                      <p className="text-[11px] text-teal-300 mt-1">9 of 12 units occupied</p>
                     </div>
                     <div className="rounded-2xl bg-white/6 border border-white/10 p-3.5">
                       <p className="text-xs text-slate-400">Median repair SLA</p>
@@ -219,9 +228,9 @@ export const LandingPage: React.FC = () => {
                     <p className="text-xs text-slate-400">Latest DiscHub settlements</p>
                     <div className="space-y-1.5">
                       {[
-                        { tenant: 'Neo Kgathi · Unit 1B', amount: 'P7,500.00', rail: 'myzaka' as const },
-                        { tenant: 'Tumelo Sebego · TH 101', amount: 'P11,500.00', rail: 'fnb_pay2cell' as const },
-                        { tenant: 'Refilwe Gaobakwe · G1', amount: 'P8,400.00', rail: 'smega' as const },
+                        { tenant: 'Farai Moyo · Villa 1B', amount: '$850.00', rail: 'innbucks' as const },
+                        { tenant: 'Kudzai Ndlovu · TH 101', amount: '$1,350.00', rail: 'omari' as const },
+                        { tenant: 'Tariro Chitando · G1', amount: '$950.00', rail: 'zimswitch' as const },
                       ].map((tx) => (
                         <div
                           key={tx.tenant}
@@ -261,14 +270,14 @@ export const LandingPage: React.FC = () => {
               {
                 title: 'Tenant Portal',
                 sub: 'DiscHub local pay, digital lease, notices & repairs',
-                to: '/t/tok_thabo_1a',
+                to: '/t/tok_rumbi_1a',
                 icon: Users,
                 cta: 'Preview tenant',
               },
               {
                 title: 'Vendor Portal',
                 sub: 'Mobile work orders, site photos & job invoicing',
-                to: '/v/vtok_kagiso_plumb',
+                to: '/v/vtok_tawanda_plumb',
                 icon: HardHat,
                 cta: 'Preview vendor',
               },
@@ -314,7 +323,7 @@ export const LandingPage: React.FC = () => {
         {/* Asymmetric Bento Capabilities Section */}
         <section className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 space-y-8">
           <div className="max-w-2xl">
-            <h2 className="font-display font-bold text-2xl sm:text-4xl text-slate-950 tracking-tight">
+            <h2 className="font-display font-bold text-2xl sm:text-4xl tracking-tight text-gradient-slate">
               Four connected workflows, zero spreadsheet handoffs.
             </h2>
             <p className="text-sm sm:text-base text-slate-600 mt-2 leading-relaxed">
@@ -327,7 +336,7 @@ export const LandingPage: React.FC = () => {
             {/* 01. DiscHub Local Payments (Wide Bento Card) */}
             <article
               id="dischub"
-              className="lg:col-span-7 bg-white border border-slate-950/[0.08] shadow-[0_1px_2px_rgba(15,23,42,0.03)] rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6"
+              className="lg:col-span-7 surface-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between gap-6"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-3">
@@ -368,7 +377,7 @@ export const LandingPage: React.FC = () => {
                   Real-time DiscHub webhooks + manual bank slip proof verification.
                 </span>
                 <Link
-                  to="/t/tok_thabo_1a"
+                  to="/t/tok_rumbi_1a"
                   className="text-xs font-semibold inline-flex items-center gap-1 hover:underline"
                   style={{ color: 'var(--brand-color)' }}
                 >
@@ -406,7 +415,7 @@ export const LandingPage: React.FC = () => {
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => navigate('/t/tok_thabo_1a')}
+                    onClick={() => navigate('/t/tok_rumbi_1a')}
                   >
                     Open live tenant portal
                     <ArrowRight className="h-3.5 w-3.5" />
@@ -440,7 +449,7 @@ export const LandingPage: React.FC = () => {
                   </h3>
                   <p className="text-sm text-slate-300 leading-relaxed">
                     Provision isolated workspaces with custom subdomains, brand colors, unit
-                    quotas, currency localization (BWP, USD, ZAR, ZWG), and per-tenant DiscHub
+                    quotas, currency localization (USD, ZWG, ZAR, BWP), and per-tenant DiscHub
                     payment rail switches.
                   </p>
                 </div>
@@ -482,9 +491,9 @@ export const LandingPage: React.FC = () => {
                 ].map((stat) => (
                   <div
                     key={stat.value}
-                    className="rounded-2xl bg-white border border-slate-200/80 p-4"
+                    className="rounded-2xl bg-gradient-to-b from-white to-slate-50/70 border border-slate-200/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_4px_12px_-8px_rgba(15,23,42,0.1)] p-4"
                   >
-                    <p className="font-display font-bold text-2xl text-slate-950 font-mono tabular-nums">
+                    <p className="font-display font-bold text-2xl text-gradient-brand font-mono tabular-nums">
                       {stat.value}
                     </p>
                     <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">{stat.label}</p>
@@ -499,8 +508,8 @@ export const LandingPage: React.FC = () => {
                   links lifted on-time rent settlement from 71% to 94% in two billing cycles.&rdquo;
                 </p>
                 <footer className="text-xs text-slate-500">
-                  <span className="font-semibold text-slate-900">Tshepo Mokoena</span> · Managing
-                  Director, Kalahari Estates (Gaborone)
+                  <span className="font-semibold text-slate-900">Tatenda Mutasa</span> · Managing
+                  Director, Zambezi Crest Properties (Harare)
                 </footer>
               </blockquote>
             </article>
@@ -512,11 +521,18 @@ export const LandingPage: React.FC = () => {
           id="onboarding"
           className="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 pb-20"
         >
-          <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-[#082426] to-slate-900 p-6 sm:p-10 text-white grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-            <div className="lg:col-span-6 space-y-4">
+          <div className="relative overflow-hidden rounded-3xl surface-dark-depth p-6 sm:p-10 text-white grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <AtmosphericShaderCanvas
+              accentHex="#14B8A6"
+              warmHex="#D97706"
+              intensity={0.75}
+              className="absolute inset-0 w-full h-full opacity-55"
+            />
+            <div className="relative z-10 lg:col-span-6 space-y-4">
               <p className="text-xs font-mono text-teal-300">Ready in under 5 minutes</p>
               <h2 className="font-display font-bold text-2xl sm:text-3xl leading-tight">
-                Provision your own branded Lolwapa workspace.
+                Provision your own branded{' '}
+                <span className="text-gradient-hero">Lolwapa workspace.</span>
               </h2>
               <p className="text-sm text-slate-300 leading-relaxed max-w-lg">
                 Whether you manage 12 townhouses or operate a multi-branch residential agency,
@@ -538,7 +554,7 @@ export const LandingPage: React.FC = () => {
               </div>
             </div>
 
-            <div className="lg:col-span-6">
+            <div className="relative z-10 lg:col-span-6">
               {submitted ? (
                 <div className="rounded-2xl bg-white text-slate-950 p-6 space-y-3">
                   <div className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
@@ -563,7 +579,7 @@ export const LandingPage: React.FC = () => {
                     <Input
                       label="Your name"
                       required
-                      placeholder="e.g. Keabetswe Moagi"
+                      placeholder="e.g. Chipo Chigumba"
                       value={leadForm.name}
                       onChange={(e) => setLeadForm({ ...leadForm, name: e.target.value })}
                       onBlur={(e) => validateLead('name', e.target.value)}
@@ -572,7 +588,7 @@ export const LandingPage: React.FC = () => {
                     <Input
                       label="Agency / Portfolio name"
                       required
-                      placeholder="e.g. Okavango Estates"
+                      placeholder="e.g. Msasa Urban Living"
                       value={leadForm.company}
                       onChange={(e) => setLeadForm({ ...leadForm, company: e.target.value })}
                       onBlur={(e) => validateLead('company', e.target.value)}
@@ -584,7 +600,7 @@ export const LandingPage: React.FC = () => {
                       label="Work email"
                       type="email"
                       required
-                      placeholder="you@agency.co.bw"
+                      placeholder="you@agency.co.zw"
                       value={leadForm.email}
                       onChange={(e) => setLeadForm({ ...leadForm, email: e.target.value })}
                       onBlur={(e) => validateLead('email', e.target.value)}
@@ -594,7 +610,7 @@ export const LandingPage: React.FC = () => {
                       label="Phone / WhatsApp"
                       type="tel"
                       required
-                      placeholder="+267 71 000 000"
+                      placeholder="+263 77 000 0000"
                       value={leadForm.phone}
                       onChange={(e) => setLeadForm({ ...leadForm, phone: e.target.value })}
                       onBlur={(e) => validateLead('phone', e.target.value)}
@@ -628,16 +644,16 @@ export const LandingPage: React.FC = () => {
           <div className="flex items-center gap-3">
             <LolwapaLogo size="xs" />
             <span>·</span>
-            <span>Gaborone · Harare · Johannesburg</span>
+            <span>Harare · Bulawayo · Victoria Falls</span>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-4">
             <Link to="/app" className="hover:text-slate-900">
               Manager Dashboard
             </Link>
-            <Link to="/t/tok_thabo_1a" className="hover:text-slate-900">
+            <Link to="/t/tok_rumbi_1a" className="hover:text-slate-900">
               Tenant Portal
             </Link>
-            <Link to="/v/vtok_kagiso_plumb" className="hover:text-slate-900">
+            <Link to="/v/vtok_tawanda_plumb" className="hover:text-slate-900">
               Vendor Portal
             </Link>
             <Link to="/super-admin" className="hover:text-slate-900">

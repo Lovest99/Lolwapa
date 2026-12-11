@@ -385,9 +385,9 @@ export const TenantPortalPage: React.FC = () => {
     >
       <div className="space-y-5">
         {/* Hero Gradient Tenant Balance Card */}
-        <section className="rounded-3xl overflow-hidden bg-white border border-slate-200/90 shadow-[0_6px_24px_-12px_rgba(15,23,42,0.12)]">
+        <section className="surface-card rounded-3xl overflow-hidden shadow-[0_14px_34px_-18px_rgba(15,23,42,0.22)]">
           <div
-            className="px-5 sm:px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+            className="px-5 sm:px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
             style={{ backgroundImage: 'var(--brand-gradient)', backgroundColor: 'var(--brand-color)' }}
           >
             <div className="min-w-0">
@@ -408,7 +408,7 @@ export const TenantPortalPage: React.FC = () => {
                 <p className="text-xs font-medium text-slate-500">
                   {amountDueNow > 0 ? 'Amount due now' : 'Current balance'}
                 </p>
-                <p className="text-3xl sm:text-4xl font-bold font-mono tabular-nums text-slate-950 mt-0.5">
+                <p className="text-3xl sm:text-4xl font-bold font-mono tabular-nums text-gradient-brand mt-0.5">
                   {formatCurrency(amountDueNow, currency)}
                 </p>
                 {amountDueNow === 0 && (
@@ -468,7 +468,7 @@ export const TenantPortalPage: React.FC = () => {
               setTab('maintenance');
               setIssueOpen(true);
             }}
-            className="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-h-[48px]"
+            className="surface-interactive px-3 py-2.5 flex items-center gap-2.5 text-left cursor-pointer min-h-[48px]"
           >
             <Wrench className="h-4 w-4 text-teal-700 shrink-0" />
             <span className="text-xs font-semibold text-slate-900 truncate">Log repair</span>
@@ -1184,7 +1184,7 @@ export const TenantPortalPage: React.FC = () => {
           <Input
             label="Bank or mobile wallet reference"
             required
-            placeholder="e.g. FNB-441098 or OM-99210"
+            placeholder="e.g. ECO-441098 or ZIPIT-99210"
             value={proofForm.reference}
             onChange={(e) => setProofForm({ ...proofForm, reference: e.target.value })}
             onBlur={(e) => validateProofField('reference', e.target.value)}

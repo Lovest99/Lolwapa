@@ -1,7 +1,7 @@
 // packages/ui/DiscHubPayment.tsx
 // DiscHub Local Payment Gateway UI with REAL official brand logos (locally hosted in /src/assets/logos/)
-// for DiscHub, Orange Money, Mascom MyZaka, BTC Smega, EcoCash, InnBucks, O'mari, ZimSwitch,
-// Paynow, FNB Botswana, Visa, and Mastercard.
+// for DiscHub, EcoCash, InnBucks, O'mari, ZimSwitch, Paynow, Visa, Mastercard,
+// and SADC regional wallets.
 
 import React, { useEffect, useState } from 'react';
 import { ArrowRight, Check, Lock, ShieldCheck, Smartphone } from 'lucide-react';

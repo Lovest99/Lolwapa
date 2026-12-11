@@ -179,7 +179,7 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
   const progressPct = Math.min(100, Math.round((elapsed / MAX_POLL_SECONDS) * 100));
 
   if (result?.status === 'paid') {
-    const rail = result.paymentRail ?? 'orange_money';
+    const rail = result.paymentRail ?? 'ecocash';
     const railMeta = DISCHUB_RAIL_META[rail] ?? DISCHUB_RAIL_META.paynow;
 
     return (

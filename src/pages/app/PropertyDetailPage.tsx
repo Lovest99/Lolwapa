@@ -20,6 +20,7 @@ import {
   UnitStatusPill,
   useToast,
 } from '../../../packages/ui';
+import { Estate3DViewer } from '../../components/webgl/Estate3DViewer';
 import { useLolwapaQuery, useOptimisticMutation } from '../../hooks/useLolwapaData';
 
 type UnitFilterTab = 'all' | UnitStatus;
@@ -35,8 +36,10 @@ export const PropertyDetailPage: React.FC = () => {
     [id]
   );
 
-  const currency = lolwapaApi.getSnapshot().settings.org.currency;
+  const activeOrg = lolwapaApi.getSnapshot().settings.org;
+  const currency = activeOrg.currency;
   const [unitTab, setUnitTab] = useState<UnitFilterTab>('all');
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
 
   // Edit unit modal state
   const [editingUnit, setEditingUnit] = useState<Unit | null>(null);
@@ -249,7 +252,7 @@ export const PropertyDetailPage: React.FC = () => {
             />
           )}
           <div className="space-y-1 min-w-0">
-            <h1 className="text-2xl font-bold text-slate-950 tracking-tight">{property.name}</h1>
+            <h1 className="text-2xl font-bold text-gradient-slate tracking-tight">{property.name}</h1>
             <p className="text-sm text-slate-600">{property.address}</p>
             <p className="text-xs text-slate-500">
               Owner: <span className="font-medium text-slate-800">{property.ownerName}</span> ·{' '}
@@ -267,7 +270,7 @@ export const PropertyDetailPage: React.FC = () => {
           </div>
           <div>
             <p className="text-xs text-slate-500">Active rent roll</p>
-            <p className="font-mono font-semibold tabular-nums text-emerald-700 mt-0.5">
+            <p className="font-mono font-bold tabular-nums text-gradient-brand mt-0.5">
               {formatCurrency(activeRentRoll, currency)}
             </p>
           </div>
@@ -279,6 +282,24 @@ export const PropertyDetailPage: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Interactive 3D Architectural Estate & Unit Twin */}
+      {units.length > 0 && (
+        <Estate3DViewer
+          propertyName={property.name}
+          units={units}
+          tenants={tenants}
+          currency={currency}
+          brandColor={activeOrg.brandColor}
+          selectedUnitId={selectedUnitId}
+          onSelectUnit={(unit) => {
+            setSelectedUnitId(unit.id);
+            if (unitTab !== 'all' && unitTab !== unit.status) {
+              setUnitTab('all');
+            }
+          }}
+        />
+      )}
 
       {/* Unit Status Filter */}
       {units.length > 0 && (
@@ -322,7 +343,12 @@ export const PropertyDetailPage: React.FC = () => {
             return (
               <div
                 key={unit.id}
-                className="surface-card p-5 flex flex-col justify-between gap-4"
+                onClick={() => setSelectedUnitId(unit.id)}
+                className={`surface-interactive p-5 flex flex-col justify-between gap-4 cursor-pointer ${
+                  selectedUnitId === unit.id
+                    ? 'ring-2 ring-[var(--brand-color)] border-transparent'
+                    : ''
+                }`}
               >
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
@@ -457,7 +483,7 @@ export const PropertyDetailPage: React.FC = () => {
           <Input
             label="Tenant full name"
             required
-            placeholder="e.g. Katlego Modise"
+            placeholder="e.g. Kudzanai Moyo"
             value={leaseForm.tenantName}
             onChange={(e) => setLeaseForm({ ...leaseForm, tenantName: e.target.value })}
             onBlur={(e) => validateLeaseField('tenantName', e.target.value)}
@@ -467,7 +493,7 @@ export const PropertyDetailPage: React.FC = () => {
             <Input
               label="Phone number"
               required
-              placeholder="+267 71 234 567"
+              placeholder="+263 77 234 5678"
               value={leaseForm.tenantPhone}
               onChange={(e) => setLeaseForm({ ...leaseForm, tenantPhone: e.target.value })}
               onBlur={(e) => validateLeaseField('tenantPhone', e.target.value)}
@@ -477,7 +503,7 @@ export const PropertyDetailPage: React.FC = () => {
               label="Email address"
               type="email"
               required
-              placeholder="katlego@example.com"
+              placeholder="kudzanai@example.co.zw"
               value={leaseForm.tenantEmail}
               onChange={(e) => setLeaseForm({ ...leaseForm, tenantEmail: e.target.value })}
               onBlur={(e) => validateLeaseField('tenantEmail', e.target.value)}

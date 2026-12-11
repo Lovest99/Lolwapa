@@ -35,7 +35,7 @@ export const PublicLinkShell: React.FC<PublicLinkShellProps> = ({
   } as React.CSSProperties;
 
   return (
-    <div className="min-h-screen bg-[#F6F7F9] flex flex-col" style={brandVars}>
+    <div className="min-h-screen bg-canvas-depth flex flex-col" style={brandVars}>
       {/* Compact sticky top header (52px on mobile, strictly under 15% sticky cap) */}
       <header className="sticky top-0 z-20 h-[52px] sm:h-14 surface-glass border-b border-slate-950/[0.07] px-4">
         <div className="max-w-3xl mx-auto h-full flex items-center justify-between gap-3">
