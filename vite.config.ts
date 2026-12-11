@@ -99,6 +99,38 @@ export default defineConfig(() => {
           type: 'module',
         },
       }),
+      // In Vite 8 with HMR disabled (DISABLE_HMR=true), vite-plugin-pwa's
+      // /@vite-plugin-pwa/pwa-entry-point-loaded calls import.meta.hot.send()
+      // immediately on load, throwing SendBeforeConnectError.
+      // Registration is already handled cleanly in src/main.tsx via virtual:pwa-register.
+      {
+        name: 'fix-vite8-pwa-dev-hmr',
+        apply: 'serve',
+        transformIndexHtml: {
+          order: 'post',
+          handler(html: string): string {
+            if (process.env.DISABLE_HMR === 'true') {
+              return html.replace(
+                /<script id="vite-plugin-pwa:register-dev-sw"[\s\S]*?<\/script>\s*/i,
+                '',
+              );
+            }
+            return html;
+          },
+        },
+        transform(code: string, id: string) {
+          if (id.includes('pwa-entry-point-loaded')) {
+            return {
+              code: code.replace(
+                /import\.meta\.hot\.send\(([^)]+)\);/g,
+                "if (typeof import.meta.hot !== 'undefined' && import.meta.hot) { import.meta.hot.on('vite:ws:connect', () => import.meta.hot?.send($1)); }",
+              ),
+              map: null,
+            };
+          }
+          return null;
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
