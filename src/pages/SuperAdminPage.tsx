@@ -36,6 +36,7 @@ import {
   DiscHubLogo,
   Drawer,
   EmptyState,
+  FluidGloss,
   Input,
   LolwapaLogo,
   Modal,
@@ -78,7 +79,7 @@ export const SuperAdminPage: React.FC = () => {
     customDomain: '',
     currency: 'USD' as CurrencyCode,
     timezone: 'Africa/Harare',
-    brandColor: '#0F766E',
+    brandColor: '#B8531E',
     plan: 'growth' as SubscriptionPlan,
     unitQuota: '100',
     adminEmail: '',
@@ -209,7 +210,7 @@ export const SuperAdminPage: React.FC = () => {
         customDomain: '',
         currency: 'USD',
         timezone: 'Africa/Harare',
-        brandColor: '#0F766E',
+        brandColor: '#B8531E',
         plan: 'growth',
         unitQuota: '100',
         adminEmail: '',
@@ -276,7 +277,7 @@ export const SuperAdminPage: React.FC = () => {
 
   if (loading && !data) {
     return (
-      <div className="min-h-screen bg-[#F6F7F9] p-6 max-w-6xl mx-auto space-y-6">
+      <div className="min-h-screen bg-[#FAF7F2] p-6 max-w-6xl mx-auto space-y-6">
         <Skeleton className="h-14 w-full rounded-2xl" />
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {[1, 2, 3, 4].map((n) => (
@@ -290,7 +291,7 @@ export const SuperAdminPage: React.FC = () => {
 
   if (error || !data) {
     return (
-      <div className="min-h-screen bg-[#F6F7F9] p-6 flex items-center justify-center">
+      <div className="min-h-screen bg-[#FAF7F2] p-6 flex items-center justify-center">
         <EmptyState
           title="Could not load Super Admin console"
           description={error ?? 'Retry loading multi-tenant platform metrics.'}
@@ -303,8 +304,8 @@ export const SuperAdminPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-canvas-depth flex flex-col">
-      {/* Compact Dark Gradient Super Admin Top Bar */}
-      <header className="sticky top-0 z-30 h-14 bg-gradient-to-r from-slate-950 via-[#081F22] to-slate-900 border-b border-white/10 shadow-[0_6px_22px_-12px_rgba(2,6,23,0.55)] text-white">
+      {/* Compact Dark Espresso Gradient Super Admin Top Bar */}
+      <header className="sticky top-0 z-30 h-14 bg-gradient-to-r from-[#120A05] via-[#23140A] to-[#1A0F08] border-b border-white/10 shadow-[0_6px_22px_-12px_rgba(20,11,6,0.68)] text-white">
         <div className="max-w-[1280px] mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <Link
@@ -316,7 +317,7 @@ export const SuperAdminPage: React.FC = () => {
             <span className="text-white/25" aria-hidden="true">
               /
             </span>
-            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-teal-200 truncate">
+            <span className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-amber-200 truncate">
               <Shield className="h-3.5 w-3.5 shrink-0" />
               Super Admin
             </span>
@@ -328,7 +329,7 @@ export const SuperAdminPage: React.FC = () => {
             </span>
             <Link
               to="/app"
-              className="min-h-[38px] px-3 rounded-xl text-xs font-medium text-slate-200 hover:text-white bg-white/8 hover:bg-white/15 border border-white/15 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+              className="min-h-[38px] px-3 rounded-xl text-xs font-medium text-stone-200 hover:text-white bg-white/8 hover:bg-white/15 border border-white/15 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
             >
               Active Dashboard
               <ExternalLink className="h-3.5 w-3.5" />
@@ -341,21 +342,21 @@ export const SuperAdminPage: React.FC = () => {
         </div>
       </header>
 
-      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="flex-1 max-w-[1280px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5 fluid-enter">
         {/* Compact Hero Header with WebGL Atmospheric Depth */}
-        <div className="relative overflow-hidden rounded-3xl surface-dark-depth text-white p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="relative overflow-hidden rounded-3xl surface-dark-depth gloss-sheen-ambient text-white p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <AtmosphericShaderCanvas
-            accentHex="#14B8A6"
-            warmHex="#D97706"
+            accentHex="#D97236"
+            warmHex="#F59E0B"
             intensity={0.85}
             className="absolute inset-0 w-full h-full opacity-70"
           />
           <div className="relative z-10 space-y-1">
-            <p className="text-xs font-mono text-teal-300">Multi-Tenant Control Plane</p>
+            <p className="text-xs font-mono text-amber-300">Multi-Tenant Control Plane</p>
             <h1 className="font-display font-bold text-2xl sm:text-[28px] tracking-tight text-gradient-hero">
               Tenant Organizations & DiscHub Routing
             </h1>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
+            <p className="text-xs sm:text-sm text-stone-300 max-w-2xl">
               Provision isolated property management agencies, enforce unit quotas, configure local
               DiscHub payment rails per tenant, and switch directly into any organization workspace.
             </p>
@@ -370,38 +371,40 @@ export const SuperAdminPage: React.FC = () => {
 
         {/* 4 Compact Platform KPIs */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
-          <div className="surface-card p-4">
-            <p className="text-xs text-slate-500">Tenant organizations</p>
+          <FluidGloss interactive={false} className="p-4">
+            <p className="text-xs text-stone-500">Tenant organizations</p>
             <p className="text-2xl font-bold font-mono tabular-nums text-gradient-slate mt-1">
               {data.totalOrgs}
             </p>
             <p className="text-xs text-emerald-700 font-medium mt-1">
               {data.activeOrgs} active · {data.totalOrgs - data.activeOrgs} trial/paused
             </p>
-          </div>
-          <div className="surface-card p-4">
-            <p className="text-xs text-slate-500">Units managed</p>
+          </FluidGloss>
+          <FluidGloss interactive={false} className="p-4">
+            <p className="text-xs text-stone-500">Units managed</p>
             <p className="text-2xl font-bold font-mono tabular-nums text-gradient-slate mt-1">
               {data.totalUnits}
             </p>
-            <p className="text-xs text-slate-500 mt-1">
+            <p className="text-xs text-stone-500 mt-1">
               Across {data.totalProperties} properties
             </p>
-          </div>
-          <div className="surface-card surface-tint-brand p-4">
-            <p className="text-xs text-slate-600">Monthly DiscHub GMV (USD eq.)</p>
+          </FluidGloss>
+          <FluidGloss tone="brand" interactive={false} className="p-4">
+            <p className="text-xs text-stone-600">Monthly DiscHub GMV (USD eq.)</p>
             <p className="text-2xl font-bold font-mono tabular-nums text-gradient-brand mt-1">
               {formatCurrency(data.monthlyPlatformGmv, 'USD')}
             </p>
-            <p className="text-xs text-teal-800 font-medium mt-1">Multi-currency settled</p>
-          </div>
-          <div className="surface-card p-4">
-            <p className="text-xs text-slate-500">Platform fee rate</p>
+            <p className="text-xs font-medium mt-1" style={{ color: 'var(--brand-color)' }}>
+              Multi-currency settled
+            </p>
+          </FluidGloss>
+          <FluidGloss interactive={false} className="p-4">
+            <p className="text-xs text-stone-500">Platform fee rate</p>
             <p className="text-2xl font-bold font-mono tabular-nums text-gradient-slate mt-1">
               {data.platformFeeRate.toFixed(2)}%
             </p>
-            <p className="text-xs text-slate-500 mt-1">DiscHub instant clearing</p>
-          </div>
+            <p className="text-xs text-stone-500 mt-1">DiscHub instant clearing</p>
+          </FluidGloss>
         </div>
 
         {/* Zero-Scroll Navigation Tabs */}
@@ -520,9 +523,9 @@ export const SuperAdminPage: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                        <div className="h-1.5 w-full rounded-full bg-stone-100 overflow-hidden">
                           <div
-                            className="h-full rounded-full"
+                            className="h-full rounded-full fluid-bar-fill"
                             style={{ width: `${Math.max(4, quotaPct)}%`, backgroundColor: org.brandColor }}
                           />
                         </div>
@@ -562,7 +565,7 @@ export const SuperAdminPage: React.FC = () => {
                   <div className="overflow-x-auto">
                     <table className="w-full text-sm">
                       <thead>
-                        <tr className="border-b border-slate-200/80 bg-slate-50/70 text-xs text-slate-500">
+                        <tr className="border-b border-stone-200/80 bg-stone-50/75 text-xs text-stone-500">
                           <th className="text-left font-medium px-5 py-3">Organization & Domain</th>
                           <th className="text-left font-medium px-4 py-3">Plan & Quota</th>
                           <th className="text-left font-medium px-4 py-3">DiscHub Rails</th>
@@ -571,7 +574,7 @@ export const SuperAdminPage: React.FC = () => {
                           <th className="text-right font-medium px-5 py-3">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-100">
+                      <tbody className="divide-y divide-stone-100">
                         {filteredOrgs.map((org) => {
                           const isActiveWs = org.id === data.activeOrgId;
                           const quotaPct = Math.min(
@@ -579,8 +582,8 @@ export const SuperAdminPage: React.FC = () => {
                             Math.round((org.unitsUsed / Math.max(1, org.unitQuota)) * 100)
                           );
                           return (
-                            <tr key={org.id} className="hover:bg-slate-50/70 transition-colors">
-                              <td className="px-5 py-3.5">
+                            <tr key={org.id} className="hover:bg-stone-50/70 transition-colors">
+                              <td className="px-5 py-3">
                                 <div className="flex items-center gap-3">
                                   <span
                                     className="h-9 w-9 rounded-xl text-white font-display font-bold text-sm flex items-center justify-center shrink-0"
@@ -589,30 +592,33 @@ export const SuperAdminPage: React.FC = () => {
                                     {org.name.slice(0, 1).toUpperCase()}
                                   </span>
                                   <div className="min-w-0">
-                                    <p className="font-semibold text-slate-950 flex items-center gap-2">
+                                    <p className="font-semibold text-[#17110E] flex items-center gap-2">
                                       <span>{org.name}</span>
                                       {isActiveWs && (
-                                        <span className="text-[10px] font-mono text-teal-700 font-semibold">
+                                        <span
+                                          className="text-[10px] font-mono font-semibold"
+                                          style={{ color: 'var(--brand-color)' }}
+                                        >
                                           · Active session
                                         </span>
                                       )}
                                     </p>
-                                    <p className="text-xs font-mono text-slate-500">
+                                    <p className="text-xs font-mono text-stone-500">
                                       {org.customDomain || `${org.slug}.lolwapa.app`} · {org.currency}
                                     </p>
                                   </div>
                                 </div>
                               </td>
-                              <td className="px-4 py-3.5">
-                                <p className="text-xs font-semibold text-slate-900">
+                              <td className="px-4 py-3">
+                                <p className="text-xs font-semibold text-stone-900">
                                   {PLAN_LABELS[org.plan]} ·{' '}
                                   <span className="font-mono tabular-nums">
                                     {org.unitsUsed}/{org.unitQuota} units
                                   </span>
                                 </p>
-                                <div className="mt-1.5 h-1.5 w-28 rounded-full bg-slate-100 overflow-hidden">
+                                <div className="mt-1.5 h-1.5 w-28 rounded-full bg-stone-100 overflow-hidden">
                                   <div
-                                    className="h-full rounded-full"
+                                    className="h-full rounded-full fluid-bar-fill"
                                     style={{
                                       width: `${Math.max(5, quotaPct)}%`,
                                       backgroundColor: org.brandColor,
@@ -730,24 +736,24 @@ export const SuperAdminPage: React.FC = () => {
                   o.enabledPaymentRails.includes(rail)
                 ).length;
                 return (
-                  <div key={rail} className="surface-card p-4 space-y-3">
-                    <div className="flex items-center justify-between gap-3">
+                  <FluidGloss key={rail} className="p-4 space-y-3">
+                    <div className="relative z-10 flex items-center justify-between gap-3">
                       <PaymentRailLogo rail={rail} size="md" />
                       <span className="text-xs font-mono text-emerald-700 font-semibold">
                         {meta.settlement}
                       </span>
                     </div>
-                    <div>
-                      <h3 className="text-sm font-bold text-slate-950">{meta.name}</h3>
-                      <p className="text-xs text-slate-500 mt-0.5">{meta.subtitle}</p>
+                    <div className="relative z-10">
+                      <h3 className="text-sm font-bold text-[#17110E]">{meta.name}</h3>
+                      <p className="text-xs text-stone-500 mt-0.5">{meta.subtitle}</p>
                     </div>
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs text-slate-600">
+                    <div className="relative z-10 pt-2 border-t border-stone-100 flex items-center justify-between text-xs text-stone-600">
                       <span>Enabled on</span>
-                      <span className="font-mono font-semibold text-slate-950 tabular-nums">
+                      <span className="font-mono font-semibold text-[#17110E] tabular-nums">
                         {enabledOrgs} / {organizations.length} orgs
                       </span>
                     </div>
-                  </div>
+                  </FluidGloss>
                 );
               })}
             </div>
@@ -905,10 +911,10 @@ export const SuperAdminPage: React.FC = () => {
                 <input
                   type="color"
                   value={
-                    /^#[0-9A-Fa-f]{6}$/.test(newOrg.brandColor) ? newOrg.brandColor : '#0F766E'
+                    /^#[0-9A-Fa-f]{6}$/.test(newOrg.brandColor) ? newOrg.brandColor : '#B8531E'
                   }
                   onChange={(e) => setNewOrg({ ...newOrg, brandColor: e.target.value })}
-                  className="h-10 w-12 rounded-xl border border-slate-200 p-1 bg-white cursor-pointer"
+                  className="h-10 w-12 rounded-xl border border-stone-200 p-1 bg-white cursor-pointer"
                 />
                 <div className="flex-1">
                   <Input
@@ -923,7 +929,7 @@ export const SuperAdminPage: React.FC = () => {
           </div>
 
           <div className="space-y-2 pt-1">
-            <p className="text-xs font-semibold text-slate-700">
+            <p className="text-xs font-semibold text-stone-700">
               Enabled DiscHub local payment rails
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -941,15 +947,15 @@ export const SuperAdminPage: React.FC = () => {
                     }
                     className={`flex items-center gap-2 p-2 rounded-xl border text-left transition-colors cursor-pointer ${
                       active
-                        ? 'border-teal-600 bg-teal-50/60'
-                        : 'border-slate-200 bg-white opacity-60 hover:opacity-100'
+                        ? 'border-amber-700 bg-amber-50/75'
+                        : 'border-stone-200 bg-white opacity-60 hover:opacity-100'
                     }`}
                   >
                     <PaymentRailLogo rail={rail} size="xs" />
-                    <span className="text-xs font-medium text-slate-900 truncate flex-1">
+                    <span className="text-xs font-medium text-stone-900 truncate flex-1">
                       {DISCHUB_RAIL_META[rail].shortName}
                     </span>
-                    {active && <Check className="h-3.5 w-3.5 text-teal-700 shrink-0" />}
+                    {active && <Check className="h-3.5 w-3.5 text-amber-700 shrink-0" />}
                   </button>
                 );
               })}
@@ -1119,17 +1125,17 @@ export const SuperAdminPage: React.FC = () => {
                       }
                       className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-colors cursor-pointer ${
                         active
-                          ? 'border-teal-600 bg-teal-50/60'
-                          : 'border-slate-200 bg-white opacity-60 hover:opacity-100'
+                          ? 'border-amber-700 bg-amber-50/75'
+                          : 'border-stone-200 bg-white opacity-60 hover:opacity-100'
                       }`}
                     >
                       <PaymentRailLogo rail={rail} size="xs" />
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-semibold text-slate-900 truncate">
+                        <p className="text-xs font-semibold text-stone-900 truncate">
                           {DISCHUB_RAIL_META[rail].name}
                         </p>
                       </div>
-                      {active && <Check className="h-3.5 w-3.5 text-teal-700 shrink-0" />}
+                      {active && <Check className="h-3.5 w-3.5 text-amber-700 shrink-0" />}
                     </button>
                   );
                 })}

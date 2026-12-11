@@ -1,5 +1,5 @@
 // src/components/webgl/AtmosphericShaderCanvas.tsx
-// Custom GLSL architectural contour & luminance WebGL field for dark editorial hero & console surfaces.
+// Custom GLSL domain-warped liquid caustics & architectural contour WebGL field for dark editorial hero & console surfaces.
 // Strictly follows Three.js lifecycle: zero backdrop-blur overlays, IntersectionObserver pause, reduced-motion static frame, clean disposal.
 
 import React, { useEffect, useRef } from 'react';
@@ -59,7 +59,7 @@ const FRAGMENT_SHADER = `
     mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
     for (int i = 0; i < 4; i++) {
       v += a * noise(p);
-      p = rot * p * 2.03 + vec2(11.3, 7.1);
+      p = rot * p * 2.04 + vec2(11.3, 7.1);
       a *= 0.5;
     }
     return v;
@@ -68,32 +68,45 @@ const FRAGMENT_SHADER = `
   void main() {
     float aspect = uResolution.x / max(1.0, uResolution.y);
     vec2 uv = (vUv - 0.5) * vec2(aspect, 1.0);
-    vec2 ptr = (uPointer - 0.5) * 0.22;
+    vec2 ptr = (uPointer - 0.5) * vec2(aspect, 1.0);
 
-    float t = uTime * 0.14;
-    float fieldA = fbm(uv * 2.15 + vec2(t, -t * 0.65) + ptr);
-    float fieldB = fbm(uv * 3.4 - vec2(t * 0.55, t * 0.4) - ptr * 0.7);
-    float elevation = mix(fieldA, fieldB, 0.48);
+    float t = uTime * 0.16;
 
-    // Subtle architectural contour lines
-    float contourWave = abs(fract(elevation * 11.0) - 0.5);
-    float contourLine = smoothstep(0.055, 0.012, contourWave);
+    // Two-stage domain-warped liquid flow for silky caustic currents
+    vec2 q = vec2(
+      fbm(uv * 1.85 + vec2(t * 0.7, -t * 0.4)),
+      fbm(uv * 1.85 + vec2(-t * 0.5, t * 0.6) + vec2(4.2, 1.9))
+    );
+    vec2 r = vec2(
+      fbm(uv * 2.3 + q * 1.35 + vec2(1.7, 9.2) + t * 0.35 + ptr * 0.18),
+      fbm(uv * 2.3 + q * 1.35 + vec2(8.3, 2.8) - t * 0.28 - ptr * 0.14)
+    );
 
-    // Diagonal structural light beam + radial aurora depth
-    float beam = smoothstep(0.95, 0.05, length(uv - vec2(0.32 + ptr.x * 0.5, 0.18 + ptr.y * 0.5)));
-    float warmSpot = smoothstep(0.85, 0.0, length(uv - vec2(-0.42 + ptr.x * 0.4, -0.24)));
+    float fluid = fbm(uv * 2.0 + r * 1.55);
 
-    vec3 deepSlate = vec3(0.025, 0.06, 0.085);
-    vec3 col = deepSlate;
-    col += uAccent * (0.28 * beam + 0.16 * elevation) * uIntensity;
-    col += uWarm * (0.11 * warmSpot) * uIntensity;
-    col += mix(uAccent, vec3(0.55, 0.94, 0.88), 0.35) * contourLine * 0.14 * uIntensity;
+    // Liquid caustic sheen & architectural contour bands
+    float causticBand = pow(clamp(1.0 - abs(sin(fluid * 9.5 - t * 1.6)), 0.0, 1.0), 6.0);
+    float contourWave = abs(fract(fluid * 10.5) - 0.5);
+    float contourLine = smoothstep(0.05, 0.01, contourWave);
+
+    // Interactive pointer wake & radial aurora blooms
+    float ptrWake = exp(-length(uv - ptr * 0.72) * 2.8);
+    float beam = smoothstep(1.05, 0.05, length(uv - vec2(0.32 + ptr.x * 0.16, 0.18 + ptr.y * 0.16)));
+    float warmSpot = smoothstep(0.88, 0.0, length(uv - vec2(-0.42 + ptr.x * 0.12, -0.24)));
+
+    vec3 deepEspresso = vec3(0.068, 0.035, 0.018);
+    vec3 specularCopper = mix(uAccent, vec3(0.99, 0.89, 0.74), 0.48);
+
+    vec3 col = deepEspresso;
+    col += uAccent * (0.28 * beam + 0.19 * fluid + 0.18 * ptrWake) * uIntensity;
+    col += uWarm * (0.12 * warmSpot + 0.06 * causticBand) * uIntensity;
+    col += specularCopper * (causticBand * 0.22 + contourLine * 0.13) * uIntensity;
 
     // Gentle edge vignette so foreground copy always retains >7:1 contrast
-    float vignette = smoothstep(1.35, 0.25, length(uv));
-    col *= mix(0.65, 1.0, vignette);
+    float vignette = smoothstep(1.38, 0.24, length(uv));
+    col *= mix(0.66, 1.0, vignette);
 
-    gl_FragColor = vec4(col, 0.86);
+    gl_FragColor = vec4(col, 0.88);
   }
 `;
 
@@ -105,13 +118,13 @@ const PARTICLES_VERTEX = `
 
   void main() {
     vec3 pos = position;
-    pos.y += sin(uTime * 0.45 + position.x * 1.3) * 0.08;
-    pos.x += cos(uTime * 0.32 + position.z * 1.1) * 0.06 + (uPointer.x - 0.5) * 0.18;
-    pos.y += (uPointer.y - 0.5) * 0.12;
+    pos.y += sin(uTime * 0.52 + position.x * 1.3) * 0.11;
+    pos.x += cos(uTime * 0.36 + position.z * 1.1) * 0.08 + (uPointer.x - 0.5) * 0.22;
+    pos.y += (uPointer.y - 0.5) * 0.16;
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     gl_Position = projectionMatrix * mvPos;
-    gl_PointSize = aScale * (210.0 / max(1.0, -mvPos.z));
-    vAlpha = clamp(0.38 + 0.35 * sin(uTime * 0.8 + position.x * 2.7), 0.12, 0.72);
+    gl_PointSize = aScale * (215.0 / max(1.0, -mvPos.z));
+    vAlpha = clamp(0.4 + 0.36 * sin(uTime * 0.85 + position.x * 2.7), 0.12, 0.78);
   }
 `;
 
@@ -123,14 +136,14 @@ const PARTICLES_FRAGMENT = `
   void main() {
     float dist = length(gl_PointCoord - vec2(0.5));
     if (dist > 0.5) discard;
-    float glow = smoothstep(0.5, 0.06, dist);
-    gl_FragColor = vec4(mix(uAccent, vec3(0.82, 0.98, 0.95), 0.5), glow * vAlpha);
+    float glow = smoothstep(0.5, 0.05, dist);
+    gl_FragColor = vec4(mix(uAccent, vec3(0.99, 0.91, 0.78), 0.55), glow * vAlpha);
   }
 `;
 
 export const AtmosphericShaderCanvas: React.FC<AtmosphericShaderCanvasProps> = ({
-  accentHex = '#14B8A6',
-  warmHex = '#D97706',
+  accentHex = '#D97236',
+  warmHex = '#F59E0B',
   intensity = 1,
   className = '',
 }) => {
@@ -146,7 +159,7 @@ export const AtmosphericShaderCanvas: React.FC<AtmosphericShaderCanvasProps> = (
     const reducedMotion = prefersReducedMotion();
     let renderer: THREE.WebGLRenderer | null = null;
     try {
-      renderer = createConfiguredRenderer(container, { alpha: true, isSoftwareGl, exposure: 1.05 });
+      renderer = createConfiguredRenderer(container, { alpha: true, isSoftwareGl, exposure: 1.08 });
     } catch {
       return;
     }
@@ -186,15 +199,14 @@ export const AtmosphericShaderCanvas: React.FC<AtmosphericShaderCanvasProps> = (
     backdropMesh.renderOrder = -1;
     scene.add(backdropMesh);
 
-    // Subtle spatial architectural depth motes
-    const particleCount = isSoftwareGl ? 24 : 56;
+    const particleCount = isSoftwareGl ? 24 : 64;
     const positions = new Float32Array(particleCount * 3);
     const scales = new Float32Array(particleCount);
     for (let i = 0; i < particleCount; i++) {
       positions[i * 3] = (Math.random() - 0.5) * 9.5;
       positions[i * 3 + 1] = (Math.random() - 0.5) * 4.5;
       positions[i * 3 + 2] = (Math.random() - 0.5) * 3.0;
-      scales[i] = 0.55 + Math.random() * 0.9;
+      scales[i] = 0.55 + Math.random() * 0.95;
     }
     const ptsGeo = new THREE.BufferGeometry();
     ptsGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -283,13 +295,13 @@ export const AtmosphericShaderCanvas: React.FC<AtmosphericShaderCanvasProps> = (
       shaderUniforms.uPointer.value.x = THREE.MathUtils.damp(
         shaderUniforms.uPointer.value.x,
         targetPtrX,
-        4.5,
+        5.0,
         dt
       );
       shaderUniforms.uPointer.value.y = THREE.MathUtils.damp(
         shaderUniforms.uPointer.value.y,
         targetPtrY,
-        4.5,
+        5.0,
         dt
       );
 
@@ -316,7 +328,6 @@ export const AtmosphericShaderCanvas: React.FC<AtmosphericShaderCanvasProps> = (
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
-    // Draw initial frame immediately; animate only if motion allowed
     drawFrame();
     if (!reducedMotion) {
       scheduleNext();

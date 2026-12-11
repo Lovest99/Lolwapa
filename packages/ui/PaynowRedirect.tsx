@@ -42,7 +42,7 @@ export const PaynowRedirectModal: React.FC<PaynowRedirectModalProps> = ({
       size="md"
     >
       <div className="space-y-4">
-        <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-slate-50 via-white to-teal-50/40 p-4 space-y-3">
+        <div className="rounded-2xl border border-slate-200/90 bg-gradient-to-br from-stone-50 via-white to-amber-50/45 p-4 space-y-3">
           <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-200/70">
             <DiscHubLogo compact />
             <div className="flex items-center gap-2">
@@ -184,23 +184,25 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
 
     return (
       <div className="surface-card overflow-hidden">
-        <div className="px-6 py-4 bg-gradient-to-r from-emerald-600 to-teal-700 text-white flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+        <div className="px-6 py-4 surface-gradient-brand gloss-sheen-ambient text-white flex items-center justify-between gap-3">
+          <div className="relative z-10 flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl bg-white/15 border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.28)] flex items-center justify-center shrink-0">
               <CheckCircle2 className="h-5 w-5 text-white" />
             </div>
             <div>
               <h1 className="text-lg font-bold leading-tight">Payment confirmed</h1>
-              <p className="text-xs text-emerald-100 mt-0.5">
+              <p className="text-xs text-amber-100 mt-0.5">
                 Settled via DiscHub · {railMeta.name}
               </p>
             </div>
           </div>
-          <PaymentRailLogo rail={rail} size="sm" />
+          <div className="relative z-10">
+            <PaymentRailLogo rail={rail} size="sm" />
+          </div>
         </div>
 
-        <div className="p-6 space-y-5">
-          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-slate-50 border border-slate-200/80 p-4 text-sm">
+        <div className="p-5 sm:p-6 space-y-5">
+          <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-slate-50/90 border border-slate-200/80 p-4 text-sm">
             <div>
               <dt className="text-xs text-slate-500">Amount paid</dt>
               <dd className="font-mono font-bold text-slate-950 tabular-nums mt-0.5">
@@ -280,11 +282,11 @@ export const PaynowStatusPoller: React.FC<PaynowStatusPollerProps> = ({
         <DiscHubLogo compact />
       </div>
 
-      {/* Smooth gradient progress bar (no spinner) */}
+      {/* Smooth fluid gradient progress bar (no spinner) */}
       <div className="space-y-2">
-        <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+        <div className="h-2.5 w-full rounded-full bg-slate-200/75 overflow-hidden">
           <div
-            className="h-full rounded-full transition-all duration-500"
+            className="h-full rounded-full fluid-bar-fill transition-all duration-500"
             style={{
               width: `${Math.max(15, progressPct)}%`,
               backgroundImage: 'var(--brand-gradient)',

@@ -42,7 +42,7 @@ export const DiscHubLogo: React.FC<{ compact?: boolean; light?: boolean }> = ({
     <span
       className={`${
         compact ? 'h-6 w-6 rounded-lg p-1' : 'h-7 w-7 rounded-xl p-1'
-      } inline-flex items-center justify-center shrink-0 bg-white border border-slate-200/90 shadow-xs`}
+      } inline-flex items-center justify-center shrink-0 gloss-chip border border-slate-200/90`}
     >
       <img
         src={LOGO_ASSETS.dischub}
@@ -86,7 +86,7 @@ export const PaymentRailLogo: React.FC<{
   const imgHeight =
     size === 'xs' ? 'max-h-[14px]' : size === 'sm' ? 'max-h-[20px]' : 'max-h-[24px]';
 
-  const baseBox = `${boxDims} inline-flex items-center justify-center shrink-0 overflow-hidden bg-white border border-slate-200/90 shadow-[0_1px_2px_rgba(15,23,42,0.04)]`;
+  const baseBox = `${boxDims} inline-flex items-center justify-center shrink-0 overflow-hidden gloss-chip border border-slate-200/90`;
 
   switch (rail) {
     case 'orange_money':
@@ -340,12 +340,14 @@ export const DiscHubCheckoutModal: React.FC<DiscHubCheckoutModalProps> = ({
       size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Compact DiscHub Gateway Header */}
-        <div className="rounded-2xl p-3.5 bg-gradient-to-r from-slate-900 via-slate-800 to-teal-950 text-white flex items-center justify-between gap-3">
-          <DiscHubLogo light />
-          <div className="text-right">
-            <p className="text-[11px] text-slate-300">Merchant ID</p>
-            <p className="text-xs font-mono text-teal-200">{merchantId}</p>
+        {/* Compact Glossy Obsidian DiscHub Gateway Header */}
+        <div className="gloss-obsidian gloss-sheen-ambient rounded-2xl p-3.5 text-white flex items-center justify-between gap-3">
+          <div className="relative z-10">
+            <DiscHubLogo light />
+          </div>
+          <div className="relative z-10 text-right">
+            <p className="text-[11px] text-stone-300">Merchant ID</p>
+            <p className="text-xs font-mono text-amber-200">{merchantId}</p>
           </div>
         </div>
 
@@ -369,14 +371,14 @@ export const DiscHubCheckoutModal: React.FC<DiscHubCheckoutModalProps> = ({
                     active
                       ? {
                           borderColor: 'var(--brand-color)',
-                          backgroundColor: 'var(--brand-color-soft)',
+                          background: 'var(--brand-surface-gradient)',
                         }
                       : undefined
                   }
-                  className={`flex items-center gap-3 p-2.5 rounded-xl border text-left transition-all cursor-pointer min-h-[56px] ${
+                  className={`flex items-center gap-3 p-2.5 rounded-xl border text-left transition-all duration-150 cursor-pointer min-h-[54px] ${
                     active
-                      ? 'shadow-xs'
-                      : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50/70'
+                      ? 'shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_4px_12px_-6px_rgba(15,23,42,0.18)]'
+                      : 'bg-gradient-to-b from-white to-slate-50/70 border-slate-200 hover:border-slate-300 hover:shadow-xs'
                   }`}
                 >
                   <PaymentRailLogo rail={rail} size="sm" />
@@ -387,12 +389,12 @@ export const DiscHubCheckoutModal: React.FC<DiscHubCheckoutModalProps> = ({
                     <p className="text-[11px] text-slate-500 truncate mt-0.5">{meta.subtitle}</p>
                   </div>
                   <div
-                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border ${
+                    className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 border transition-colors ${
                       active
-                        ? 'text-white border-transparent'
+                        ? 'text-white border-transparent shadow-xs'
                         : 'border-slate-300 bg-white'
                     }`}
-                    style={active ? { backgroundColor: 'var(--brand-color)' } : undefined}
+                    style={active ? { background: 'var(--brand-gradient)' } : undefined}
                   >
                     {active && <Check className="h-3 w-3" />}
                   </div>

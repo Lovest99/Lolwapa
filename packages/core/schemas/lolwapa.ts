@@ -729,7 +729,7 @@ export const validators = {
   },
   hexColor(value: string): string | null {
     if (!/^#[0-9A-Fa-f]{6}$/.test(value.trim())) {
-      return 'Enter a 6-digit hex color code such as #0F766E.';
+      return 'Enter a 6-digit hex color code such as #B8531E.';
     }
     return null;
   },

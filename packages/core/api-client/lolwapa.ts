@@ -77,7 +77,7 @@ export interface QaConfig {
   emptyMode: boolean;
 }
 
-const STORAGE_KEY = 'lolwapa_multitenant_store_zw_v1';
+const STORAGE_KEY = 'lolwapa_multitenant_store_zw_v2';
 
 const IMG_KGALE = '/src/assets/images/property_kgale_view_1796222383408.jpg';
 const IMG_PHAKALANE = '/src/assets/images/property_phakalane_gardens_1796222384966.jpg';
@@ -174,7 +174,7 @@ function createZambeziCrestWorkspace(): LolwapaState {
       customDomain: 'rent.zambezicrest.co.zw',
       timezone: 'Africa/Harare',
       currency: 'USD',
-      brandColor: '#0F766E',
+      brandColor: '#B8531E',
       logoUrl: '',
       plan: 'enterprise',
       status: 'active',

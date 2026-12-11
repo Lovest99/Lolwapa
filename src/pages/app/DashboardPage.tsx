@@ -14,6 +14,7 @@ import {
   DiscHubAcceptedStrip,
   DiscHubLogo,
   EmptyState,
+  FluidGloss,
   RentStatusPill,
   Skeleton,
   UrgencyChip,
@@ -173,7 +174,7 @@ export const DashboardPage: React.FC = () => {
   const totalArrears = data.ageing.reduce((s, b) => s + b.total, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
@@ -198,8 +199,8 @@ export const DashboardPage: React.FC = () => {
       {/* 4 StatCards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 sm:gap-4">
         {/* 1. Occupancy % (ring) */}
-        <div className="surface-card p-5 flex items-center justify-between gap-4">
-          <div className="min-w-0">
+        <FluidGloss interactive={false} className="p-5 flex items-center justify-between gap-4">
+          <div className="relative z-10 min-w-0">
             <p className="text-xs font-medium text-slate-500">Portfolio occupancy</p>
             <p className="text-2xl font-bold font-mono tabular-nums text-gradient-slate mt-1">
               {data.occupancyRate}%
@@ -210,12 +211,14 @@ export const DashboardPage: React.FC = () => {
               {maintCount > 0 ? ` · ${maintCount} maint.` : ''}
             </p>
           </div>
-          <OccupancyRing percent={data.occupancyRate} />
-        </div>
+          <div className="relative z-10">
+            <OccupancyRing percent={data.occupancyRate} />
+          </div>
+        </FluidGloss>
 
         {/* 2. Collected vs Due this month (bar) */}
-        <div className="surface-card surface-tint-brand p-5 flex flex-col justify-between">
-          <div>
+        <FluidGloss tone="brand" interactive={false} className="p-5 flex flex-col justify-between">
+          <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-slate-600">Collected vs due</p>
               <span
@@ -232,10 +235,10 @@ export const DashboardPage: React.FC = () => {
               of {formatCurrency(data.dueThisMonth, currency)} billed
             </p>
           </div>
-          <div className="mt-4">
-            <div className="h-2 w-full rounded-full bg-slate-200/70 overflow-hidden">
+          <div className="relative z-10 mt-4">
+            <div className="h-2 w-full rounded-full bg-stone-200/75 overflow-hidden">
               <div
-                className="h-full rounded-full transition-[width] duration-300"
+                className="fluid-bar-fill h-full rounded-full transition-[width] duration-300"
                 style={{
                   width: `${collectionPct}%`,
                   background: 'var(--brand-gradient)',
@@ -243,11 +246,11 @@ export const DashboardPage: React.FC = () => {
               />
             </div>
           </div>
-        </div>
+        </FluidGloss>
 
         {/* 3. Open tickets by urgency (clickable stacked chips) */}
-        <div className="surface-card p-5 flex flex-col justify-between">
-          <div className="flex items-start justify-between gap-2">
+        <FluidGloss interactive={false} className="p-5 flex flex-col justify-between">
+          <div className="relative z-10 flex items-start justify-between gap-2">
             <div>
               <p className="text-xs font-medium text-slate-500">Open tickets</p>
               <p className="text-2xl font-bold font-mono tabular-nums text-slate-950 mt-1">
@@ -262,7 +265,7 @@ export const DashboardPage: React.FC = () => {
               Board
             </Link>
           </div>
-          <div className="mt-3 flex flex-wrap gap-1.5">
+          <div className="relative z-10 mt-3 flex flex-wrap gap-1.5">
             {urgencies.map((u) => (
               <button
                 key={u}
@@ -275,11 +278,11 @@ export const DashboardPage: React.FC = () => {
               </button>
             ))}
           </div>
-        </div>
+        </FluidGloss>
 
         {/* 4. Cash collected last 7d (interactive bars) */}
-        <div className="surface-card p-5 flex flex-col justify-between">
-          <div>
+        <FluidGloss interactive={false} className="p-5 flex flex-col justify-between">
+          <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
               <p className="text-xs font-medium text-slate-500">Cash collected (7d)</p>
               {focusedDay && (
@@ -293,7 +296,7 @@ export const DashboardPage: React.FC = () => {
             </p>
           </div>
           <div
-            className="mt-3 flex items-end justify-between gap-1.5 h-11"
+            className="relative z-10 mt-3 flex items-end justify-between gap-1.5 h-11"
             aria-label="7 day collections"
             onMouseLeave={() => setActiveDayIdx(null)}
           >
@@ -320,7 +323,7 @@ export const DashboardPage: React.FC = () => {
                           ? 'var(--brand-gradient)'
                           : isSelected
                           ? '#CBD5E1'
-                          : '#E2E8F0',
+                          : '#E5DDD2',
                       opacity: activeDayIdx === null || isSelected ? 1 : 0.45,
                     }}
                   />
@@ -335,7 +338,7 @@ export const DashboardPage: React.FC = () => {
               );
             })}
           </div>
-        </div>
+        </FluidGloss>
       </div>
 
       {/* Ageing Table & Needs Attention */}

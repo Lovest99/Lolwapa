@@ -12,6 +12,7 @@ import {
 import {
   Button,
   EmptyState,
+  FluidGloss,
   Input,
   Modal,
   Select,
@@ -231,7 +232,7 @@ export const PropertyDetailPage: React.FC = () => {
   const potentialRentRoll = units.reduce((s, u) => s + u.monthlyRent, 0);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <Link
         to="/app/properties"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-slate-950 min-h-[44px] sm:min-h-0"
@@ -341,16 +342,16 @@ export const PropertyDetailPage: React.FC = () => {
             ).length;
 
             return (
-              <div
+              <FluidGloss
                 key={unit.id}
                 onClick={() => setSelectedUnitId(unit.id)}
-                className={`surface-interactive p-5 flex flex-col justify-between gap-4 cursor-pointer ${
+                className={`p-5 flex flex-col justify-between gap-4 cursor-pointer ${
                   selectedUnitId === unit.id
                     ? 'ring-2 ring-[var(--brand-color)] border-transparent'
                     : ''
                 }`}
               >
-                <div className="space-y-2.5">
+                <div className="relative z-10 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h2 className="text-base font-semibold text-slate-950">{unit.label}</h2>
@@ -382,7 +383,7 @@ export const PropertyDetailPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+                <div className="relative z-10 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
                   <Button variant="secondary" size="sm" onClick={() => openEditUnit(unit)}>
                     <Pencil className="h-3.5 w-3.5" />
                     Edit
@@ -400,7 +401,7 @@ export const PropertyDetailPage: React.FC = () => {
                     View tickets
                   </Button>
                 </div>
-              </div>
+              </FluidGloss>
             );
           })}
         </div>

@@ -385,18 +385,18 @@ export const TenantPortalPage: React.FC = () => {
     >
       <div className="space-y-5">
         {/* Hero Gradient Tenant Balance Card */}
-        <section className="surface-card rounded-3xl overflow-hidden shadow-[0_14px_34px_-18px_rgba(15,23,42,0.22)]">
+        <section className="surface-card rounded-3xl overflow-hidden shadow-[0_14px_34px_-18px_rgba(28,14,7,0.22)]">
           <div
-            className="px-5 sm:px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
+            className="gloss-sheen-ambient relative overflow-hidden px-5 sm:px-6 py-4 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]"
             style={{ backgroundImage: 'var(--brand-gradient)', backgroundColor: 'var(--brand-color)' }}
           >
-            <div className="min-w-0">
+            <div className="relative z-10 min-w-0">
               <p className="text-xs text-white/80 font-medium">{org.name} · Resident Portal</p>
               <h1 className="font-display font-bold text-lg sm:text-xl leading-tight mt-0.5 truncate">
                 {property.name} · {unit.label}
               </h1>
             </div>
-            <div className="text-left sm:text-right text-xs text-white/90 shrink-0">
+            <div className="relative z-10 text-left sm:text-right text-xs text-white/90 shrink-0">
               <p className="font-semibold">{tenant.fullName}</p>
               <p className="font-mono text-white/75">{daysRemaining} days left on lease</p>
             </div>
@@ -468,9 +468,9 @@ export const TenantPortalPage: React.FC = () => {
               setTab('maintenance');
               setIssueOpen(true);
             }}
-            className="surface-interactive px-3 py-2.5 flex items-center gap-2.5 text-left cursor-pointer min-h-[48px]"
+            className="surface-interactive gloss-chip px-3 py-2.5 flex items-center gap-2.5 text-left cursor-pointer min-h-[48px]"
           >
-            <Wrench className="h-4 w-4 text-teal-700 shrink-0" />
+            <Wrench className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-color)' }} />
             <span className="text-xs font-semibold text-slate-900 truncate">Log repair</span>
           </button>
 
@@ -491,7 +491,7 @@ export const TenantPortalPage: React.FC = () => {
               });
               pushToast({ variant: 'info', title: 'Downloaded Lease Summary PDF' });
             }}
-            className="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-h-[48px]"
+            className="surface-interactive gloss-chip px-3 py-2.5 flex items-center gap-2.5 text-left cursor-pointer min-h-[48px]"
           >
             <FileText className="h-4 w-4 text-slate-600 shrink-0" />
             <span className="text-xs font-semibold text-slate-900 truncate">Lease PDF</span>
@@ -499,7 +499,7 @@ export const TenantPortalPage: React.FC = () => {
 
           <a
             href={`tel:${managerContact.emergencyPhone}`}
-            className="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:border-slate-300 transition-colors min-h-[48px]"
+            className="surface-interactive gloss-chip px-3 py-2.5 flex items-center gap-2.5 text-left min-h-[48px]"
           >
             <ShieldAlert className="h-4 w-4 text-red-600 shrink-0" />
             <span className="text-xs font-semibold text-slate-900 truncate">24/7 Emergency</span>
@@ -509,7 +509,7 @@ export const TenantPortalPage: React.FC = () => {
             type="button"
             disabled={togglingAlerts}
             onClick={handleToggleWhatsapp}
-            className="surface-card px-3 py-2.5 flex items-center gap-2.5 text-left hover:border-slate-300 transition-colors cursor-pointer min-h-[48px]"
+            className="surface-interactive gloss-chip px-3 py-2.5 flex items-center gap-2.5 text-left cursor-pointer min-h-[48px]"
           >
             <Bell
               className={`h-4 w-4 shrink-0 ${
@@ -912,9 +912,9 @@ export const TenantPortalPage: React.FC = () => {
                     {daysRemaining} days remaining ({leasePct}%)
                   </span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+                <div className="h-2 w-full rounded-full bg-stone-200/75 overflow-hidden">
                   <div
-                    className="h-full rounded-full"
+                    className="fluid-bar-fill h-full rounded-full"
                     style={{
                       width: `${leasePct}%`,
                       backgroundImage: 'var(--brand-gradient)',
@@ -975,7 +975,7 @@ export const TenantPortalPage: React.FC = () => {
                   href={`tel:${managerContact.phone}`}
                   className="rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-100/70 p-3 flex items-center gap-2.5 transition-colors"
                 >
-                  <Phone className="h-4 w-4 text-teal-700 shrink-0" />
+                  <Phone className="h-4 w-4 shrink-0" style={{ color: 'var(--brand-color)' }} />
                   <div className="min-w-0">
                     <p className="text-xs font-semibold text-slate-950 truncate">
                       {managerContact.name}
@@ -1024,7 +1024,7 @@ export const TenantPortalPage: React.FC = () => {
                   {notices.map((n) => (
                     <article key={n.id} className="surface-card p-4 space-y-1.5">
                       <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
-                        <span className="font-semibold text-teal-700">
+                        <span className="font-semibold" style={{ color: 'var(--brand-color)' }}>
                           {NOTICE_CATEGORY_LABEL[n.category] ?? 'Notice'}
                         </span>
                         <span className="font-mono tabular-nums">
@@ -1043,7 +1043,7 @@ export const TenantPortalPage: React.FC = () => {
             {/* Direct Message Property Manager */}
             <div className="surface-card p-4 sm:p-5 space-y-4">
               <div className="flex items-center gap-2">
-                <MessageSquare className="h-4 w-4 text-teal-700" />
+                <MessageSquare className="h-4 w-4" style={{ color: 'var(--brand-color)' }} />
                 <h3 className="text-sm font-bold text-slate-950">
                   Message {managerContact.name}
                 </h3>
@@ -1060,10 +1060,11 @@ export const TenantPortalPage: React.FC = () => {
                     return (
                       <div
                         key={m.id}
+                        style={isTenant ? { background: 'var(--brand-gradient)' } : undefined}
                         className={`rounded-2xl p-3 text-xs sm:text-sm max-w-[90%] ${
                           isTenant
-                            ? 'ml-auto bg-teal-700 text-white'
-                            : 'bg-slate-100 text-slate-800'
+                            ? 'ml-auto text-white shadow-xs'
+                            : 'bg-stone-100 text-slate-800'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-3 text-[11px] opacity-80 mb-1">

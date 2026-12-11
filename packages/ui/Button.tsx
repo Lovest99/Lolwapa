@@ -31,13 +31,13 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variantClasses: Record<NonNullable<ButtonProps['variant']>, string> = {
     primary:
-      'text-white border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_4px_14px_-4px_rgba(15,23,42,0.34)] hover:brightness-[1.07] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_8px_20px_-6px_rgba(15,23,42,0.4)] active:brightness-95',
+      'btn-fluid-gloss text-white border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.34),inset_0_-1px_0_rgba(2,6,23,0.22),0_6px_16px_-6px_rgba(15,23,42,0.4)] hover:brightness-[1.07] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.4),0_10px_22px_-6px_rgba(15,23,42,0.44)] active:brightness-95',
     secondary:
-      'bg-gradient-to-b from-white via-white to-slate-50/95 text-slate-800 border border-slate-200/95 shadow-[inset_0_1px_0_rgba(255,255,255,0.95),0_1px_2px_rgba(15,23,42,0.05)] hover:from-white hover:to-slate-100/90 hover:border-slate-300 hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_4px_12px_-6px_rgba(15,23,42,0.14)] active:from-slate-100 active:to-slate-100',
+      'bg-gradient-to-b from-white via-white to-slate-50/95 text-slate-800 border border-slate-200/95 shadow-[inset_0_1px_0_rgba(255,255,255,1),inset_0_-1px_0_rgba(15,23,42,0.03),0_1px_2px_rgba(15,23,42,0.05)] hover:from-white hover:to-slate-100/90 hover:border-slate-300 hover:shadow-[inset_0_1px_0_rgba(255,255,255,1),0_6px_14px_-6px_rgba(15,23,42,0.16)] active:from-slate-100 active:to-slate-100',
     ghost:
-      'bg-transparent text-slate-700 hover:bg-gradient-to-b hover:from-slate-100/85 hover:to-slate-200/55 hover:text-slate-950 active:bg-slate-200/80',
+      'bg-transparent text-slate-700 hover:bg-gradient-to-b hover:from-slate-100/90 hover:to-slate-200/60 hover:text-slate-950 active:bg-slate-200/80',
     danger:
-      'bg-gradient-to-br from-red-500 via-red-600 to-rose-700 text-white border border-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_4px_14px_-4px_rgba(185,28,28,0.42)] hover:brightness-106 active:brightness-95',
+      'btn-fluid-gloss bg-gradient-to-br from-red-500 via-red-600 to-rose-700 text-white border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.32),0_6px_16px_-6px_rgba(185,28,28,0.45)] hover:brightness-106 active:brightness-95',
   };
 
   const mergedStyle: React.CSSProperties =
@@ -57,12 +57,12 @@ export const Button: React.FC<ButtonProps> = ({
       {...rest}
     >
       {loading ? (
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex items-center gap-2 relative z-10">
           <span className="inline-block h-2.5 w-14 rounded-full skeleton-pulse opacity-75" />
           <span className="sr-only">Working</span>
         </span>
       ) : (
-        children
+        <span className="inline-flex items-center justify-center gap-2 relative z-10">{children}</span>
       )}
     </button>
   );

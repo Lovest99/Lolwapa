@@ -16,6 +16,7 @@ import {
 import {
   Button,
   EmptyState,
+  FluidGloss,
   Input,
   Modal,
   Skeleton,
@@ -202,8 +203,8 @@ export const VendorPortalPage: React.FC = () => {
     >
       <div className="space-y-4">
         {/* Compact Gradient Vendor Dispatch Banner */}
-        <section className="surface-gradient-brand rounded-3xl p-5 sm:p-6 text-white shadow-[0_14px_34px_-18px_rgba(15,23,42,0.35)]">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <section className="surface-gradient-brand gloss-sheen-ambient rounded-3xl p-5 text-white shadow-[0_14px_34px_-18px_rgba(28,14,7,0.45)]">
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div className="min-w-0">
               <p className="text-xs font-medium text-white/80">
                 {vendor.company} · {CATEGORY_LABELS[vendor.trade]}
@@ -260,12 +261,13 @@ export const VendorPortalPage: React.FC = () => {
               const hasAccepted = t.events.some((ev) => ev.type === 'vendor_accepted');
 
               return (
-                <article
+                <FluidGloss
                   key={t.id}
-                  className="surface-card p-5 space-y-4"
+                  interactive={false}
+                  className="p-5 space-y-4"
                 >
                   {/* Top metadata */}
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="relative z-10 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="text-xs text-slate-500 font-mono">
                         {t.code} · {CATEGORY_LABELS[t.category]}
@@ -419,7 +421,7 @@ export const VendorPortalPage: React.FC = () => {
                       </Button>
                     </div>
                   )}
-                </article>
+                </FluidGloss>
               );
             })}
           </div>

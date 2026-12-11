@@ -49,3 +49,5 @@ export {
   usePWAInstall,
   type LolwapaLogoProps,
 } from './LolwapaBrand';
+export { FluidGloss, type FluidGlossProps } from './FluidGloss';
+

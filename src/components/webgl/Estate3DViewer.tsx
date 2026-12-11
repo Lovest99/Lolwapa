@@ -42,8 +42,8 @@ const PRESET_COORDS: Record<CameraPreset, { pos: [number, number, number]; targe
 };
 
 const STATUS_WINDOW_HEX: Record<UnitStatus, number> = {
-  occupied: 0x14b8a6, // glowing vibrant teal
-  vacant: 0x94a3b8, // cool architectural slate glass
+  occupied: 0xd97236, // glowing Lolwapa copper
+  vacant: 0x94a3b8, // architectural slate glass
   maintenance: 0xf59e0b, // warm maintenance amber
 };
 
@@ -54,9 +54,9 @@ const STATUS_LABEL: Record<UnitStatus, string> = {
 };
 
 const STATUS_DOT_CLASS: Record<UnitStatus, string> = {
-  occupied: 'bg-teal-400',
+  occupied: 'bg-amber-500',
   vacant: 'bg-slate-400',
-  maintenance: 'bg-amber-400',
+  maintenance: 'bg-yellow-400',
 };
 
 export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
@@ -64,7 +64,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
   units,
   tenants,
   currency,
-  brandColor = '#0F766E',
+  brandColor = '#B8531E',
   selectedUnitId,
   onSelectUnit,
 }) => {
@@ -119,7 +119,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
-    const bgHex = 0x0b1619;
+    const bgHex = 0x140c08;
     scene.background = new THREE.Color(bgHex);
     scene.fog = new THREE.FogExp2(bgHex, 0.022);
 
@@ -150,8 +150,8 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
     controls.target.set(...PRESET_COORDS.perspective.target);
     controls.update();
 
-    // Lighting rig: golden Zimbabwe afternoon key + cool zenith hemisphere + teal rim fill
-    const hemiLight = new THREE.HemisphereLight(0xc8e4ed, 0x263238, 0.65);
+    // Lighting rig: golden Zimbabwe afternoon key + warm ivory hemisphere + copper rim fill
+    const hemiLight = new THREE.HemisphereLight(0xf6e6d3, 0x2b1b13, 0.68);
     scene.add(hemiLight);
 
     const keyLight = new THREE.DirectionalLight(0xfff1dc, 2.25);
@@ -169,7 +169,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
     }
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x2dd4bf, 0.65);
+    const rimLight = new THREE.DirectionalLight(0xd97236, 0.72);
     rimLight.position.set(-10, 6, -9);
     scene.add(rimLight);
 
@@ -188,7 +188,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
     // Subtle ground horizon + soft contact radial glow plane
     const groundGeo = new THREE.CircleGeometry(36, 48);
     const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x0e1d21,
+      color: 0x1b100b,
       roughness: 0.94,
       metalness: 0.05,
     });
@@ -201,7 +201,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
     // Architectural Estate Base Plinth (travertine concrete + recessed edge step)
     const plinthGeo = new THREE.BoxGeometry(plinthW, 0.24, plinthD);
     const plinthMat = new THREE.MeshStandardMaterial({
-      color: 0x1e2c30,
+      color: 0x2b1b14,
       roughness: 0.85,
       metalness: 0.08,
     });
@@ -213,7 +213,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
     // Courtyard central reflection strip
     const walkwayGeo = new THREE.BoxGeometry(plinthW - 1.6, 0.04, 0.72);
     const walkwayMat = new THREE.MeshStandardMaterial({
-      color: 0x33474d,
+      color: 0x463025,
       roughness: 0.72,
       metalness: 0.14,
     });
@@ -224,17 +224,17 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
 
     // Shared architectural materials (reused across residence modules)
     const wallMat = new THREE.MeshStandardMaterial({
-      color: 0xe6e1d6, // warm Harare sandstone plaster
+      color: 0xefe3d2, // warm Lolwapa sandstone cream plaster
       roughness: 0.78,
       metalness: 0.04,
     });
     const trimMat = new THREE.MeshStandardMaterial({
-      color: 0x26343a, // charcoal bronze aluminum trim
+      color: 0x2d1c13, // deep espresso bronze trim
       roughness: 0.42,
       metalness: 0.55,
     });
     const roofMat = new THREE.MeshStandardMaterial({
-      color: 0x3b494e, // architectural zinc slate
+      color: 0x463024, // roasted bronze zinc roof
       roughness: 0.48,
       metalness: 0.35,
     });
@@ -309,7 +309,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
       const statusHex = STATUS_WINDOW_HEX[unit.status];
       const windowMat = new THREE.MeshStandardMaterial({
         color: unit.status === 'occupied' ? brandTint : new THREE.Color(statusHex),
-        emissive: new THREE.Color(unit.status === 'occupied' ? 0x14b8a6 : statusHex),
+        emissive: new THREE.Color(unit.status === 'occupied' ? 0xd97236 : statusHex),
         emissiveIntensity: unit.status === 'vacant' ? 0.12 : unit.status === 'maintenance' ? 0.55 : 0.42,
         roughness: 0.15,
         metalness: 0.45,
@@ -387,7 +387,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
 
     // Dynamic selection & hover floor ring
     const selRingMat = new THREE.MeshBasicMaterial({
-      color: 0x2dd4bf,
+      color: 0xf4a261,
       side: THREE.DoubleSide,
       transparent: true,
       opacity: 0.85,
@@ -617,27 +617,27 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
   return (
     <section
       aria-label={`Interactive 3D architectural model of ${propertyName}`}
-      className="relative rounded-3xl overflow-hidden border border-slate-900/15 bg-[#0B1619] shadow-[0_18px_42px_-20px_rgba(15,23,42,0.45)]"
+      className="relative rounded-3xl overflow-hidden border border-[#23140A]/20 bg-[#140C08] shadow-[0_18px_42px_-20px_rgba(20,11,6,0.55)]"
     >
       {/* Dedicated WebGL Mount Container (isolated from HUD siblings, zero backdrop-blur) */}
       <div ref={mountRef} className="w-full h-[300px] sm:h-[360px]" />
 
       {/* Top-Left Compact Legend & Unit Context HUD (solid opaque dark card, no backdrop-blur) */}
       <div className="pointer-events-none absolute top-3.5 left-3.5 right-3.5 flex flex-wrap items-start justify-between gap-2">
-        <div className="rounded-2xl bg-slate-950/92 border border-white/12 px-3.5 py-2 text-white shadow-lg">
-          <p className="text-[11px] font-mono uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
+        <div className="rounded-2xl bg-[#140B07]/94 border border-white/14 px-3.5 py-2 text-white shadow-lg">
+          <p className="text-[11px] font-mono uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
             <Layers className="h-3 w-3" />
             3D Estate Twin · {Math.min(units.length, 12)} units
           </p>
-          <p className="text-xs text-slate-300 mt-0.5">
+          <p className="text-xs text-stone-300 mt-0.5">
             Drag to orbit · Click any residence to inspect unit
           </p>
         </div>
 
         {/* Status Legend */}
-        <div className="hidden sm:flex items-center gap-3 rounded-2xl bg-slate-950/92 border border-white/12 px-3.5 py-2 text-[11px] text-slate-200 shadow-lg">
+        <div className="hidden sm:flex items-center gap-3 rounded-2xl bg-[#140B07]/94 border border-white/14 px-3.5 py-2 text-[11px] text-stone-200 shadow-lg">
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-teal-400" />
+            <span className="h-2 w-2 rounded-full bg-amber-500" />
             Occupied
           </span>
           <span className="inline-flex items-center gap-1.5">
@@ -645,7 +645,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
             Vacant
           </span>
           <span className="inline-flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <span className="h-2 w-2 rounded-full bg-yellow-400" />
             Maintenance
           </span>
         </div>
@@ -654,13 +654,13 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
       {/* Bottom Bar: Selected/Hovered Residence Summary + Compact Camera Presets */}
       <div className="absolute bottom-3.5 inset-x-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pointer-events-none">
         {activeUnit ? (
-          <div className="pointer-events-auto rounded-2xl bg-slate-950/94 border border-teal-400/30 px-3.5 py-2 text-white shadow-xl flex items-center gap-3 max-w-full sm:max-w-md">
+          <div className="pointer-events-auto rounded-2xl bg-[#140B07]/95 border border-amber-400/35 px-3.5 py-2 text-white shadow-xl flex items-center gap-3 max-w-full sm:max-w-md">
             <span className={`h-2.5 w-2.5 rounded-full shrink-0 ${STATUS_DOT_CLASS[activeUnit.status]}`} />
             <div className="min-w-0">
               <p className="text-xs font-semibold truncate">
                 {activeUnit.label} · {STATUS_LABEL[activeUnit.status]}
               </p>
-              <p className="text-[11px] text-slate-300 font-mono truncate">
+              <p className="text-[11px] text-stone-300 font-mono truncate">
                 {activeUnit.bedrooms} bed · {formatCurrency(activeUnit.monthlyRent, currency)}/mo
                 {activeTenant ? ` · ${activeTenant.fullName}` : ' · Ready for lease'}
               </p>
@@ -670,7 +670,7 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
           <div />
         )}
 
-        <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-slate-950/92 border border-white/12 p-1 shadow-lg self-start sm:self-auto">
+        <div className="pointer-events-auto inline-flex items-center gap-1 rounded-2xl bg-[#140B07]/94 border border-white/14 p-1 shadow-lg self-start sm:self-auto">
           {(
             [
               { id: 'perspective', label: 'Perspective' },
@@ -686,8 +686,8 @@ export const Estate3DViewer: React.FC<Estate3DViewerProps> = ({
                 onClick={() => handlePreset(item.id)}
                 className={`px-2.5 py-1.5 rounded-xl text-[11px] font-medium transition-colors cursor-pointer whitespace-nowrap ${
                   active
-                    ? 'bg-teal-600 text-white'
-                    : 'text-slate-300 hover:text-white hover:bg-white/10'
+                    ? 'bg-[#B8531E] text-white'
+                    : 'text-stone-300 hover:text-white hover:bg-white/10'
                 }`}
               >
                 {item.id === 'perspective' && <Eye className="h-3 w-3 inline mr-1 -mt-0.5" />}

@@ -30,13 +30,21 @@ export const LolwapaLogo: React.FC<LolwapaLogoProps> = ({
   subtitle,
 }) => (
   <span className="inline-flex items-center gap-2.5 min-w-0 select-none">
-    <img
-      src={LOLWAPA_ICON_URL}
-      alt="Lolwapa"
-      className={`${SIZE_CLASSES[size]} object-cover shrink-0 shadow-[0_1px_2px_rgba(35,20,10,0.18)] ring-1 ${
-        tone === 'light' ? 'ring-white/25' : 'ring-amber-950/10'
+    <span
+      className={`${SIZE_CLASSES[size]} relative overflow-hidden shrink-0 shadow-[0_2px_8px_-2px_rgba(35,20,10,0.28)] ring-1 ${
+        tone === 'light' ? 'ring-white/30' : 'ring-amber-950/15'
       }`}
-    />
+    >
+      <img
+        src={LOLWAPA_ICON_URL}
+        alt="Lolwapa"
+        className="h-full w-full object-cover"
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/25 via-transparent to-black/15"
+      />
+    </span>
     {showWordmark && (
       <span className="min-w-0 inline-flex flex-col leading-none">
         <span
@@ -138,8 +146,8 @@ export const PWAInstallButton: React.FC<{
   // Only show ambient install guide button when installable or on iOS or in compact sidebar/footer contexts
   const baseClass =
     tone === 'light'
-      ? 'bg-white/10 hover:bg-white/18 text-white border-white/20'
-      : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-200';
+      ? 'bg-white/10 hover:bg-white/18 text-white border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.16)]'
+      : 'bg-gradient-to-b from-white to-slate-50/90 hover:to-slate-100 text-slate-700 border-slate-200 shadow-[inset_0_1px_0_rgba(255,255,255,0.98),0_1px_2px_rgba(15,23,42,0.04)]';
 
   return (
     <>
@@ -148,11 +156,11 @@ export const PWAInstallButton: React.FC<{
         onClick={handleClick}
         className={`${
           fullWidth ? 'w-full justify-between' : ''
-        } inline-flex items-center gap-2 ${
+        } btn-fluid-gloss inline-flex items-center gap-2 ${
           compact ? 'px-2.5 min-h-[34px] text-xs' : 'px-3 min-h-[38px] text-xs'
-        } font-medium rounded-xl border transition-colors cursor-pointer whitespace-nowrap ${baseClass}`}
+        } font-medium rounded-xl border transition-all duration-150 cursor-pointer whitespace-nowrap ${baseClass}`}
       >
-        <span className="inline-flex items-center gap-2">
+        <span className="inline-flex items-center gap-2 relative z-10">
           <Download className="h-3.5 w-3.5 shrink-0" />
           <span>{isInstallable ? 'Install App' : isIOS ? 'Add to Home' : 'Install App'}</span>
         </span>

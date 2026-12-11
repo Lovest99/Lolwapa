@@ -302,9 +302,9 @@ export const DashboardShell: React.FC = () => {
   return (
     <div className="min-h-screen bg-canvas-depth flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-gradient-to-b from-white via-white to-slate-50/95 border-r border-slate-950/[0.08] shadow-[1px_0_16px_-12px_rgba(15,23,42,0.18)] z-30">
+      <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 bg-gradient-to-b from-[#FFFDF9] via-white to-[#FAF6F0]/95 border-r border-stone-950/[0.08] shadow-[1px_0_16px_-12px_rgba(35,20,10,0.16)] z-30">
         {/* Brand Row */}
-        <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-slate-950/[0.06]">
+        <div className="h-14 px-4 flex items-center justify-between gap-2 border-b border-stone-950/[0.06]">
           <Link to="/" className="flex items-center min-w-0 group hover:opacity-85 transition-opacity">
             <LolwapaLogo size="sm" />
           </Link>
@@ -376,11 +376,12 @@ export const DashboardShell: React.FC = () => {
                   </button>
                 );
               })}
-              <div className="pt-1 mt-1 border-t border-slate-100">
+              <div className="pt-1 mt-1 border-t border-stone-100">
                 <Link
                   to="/super-admin"
                   onClick={() => setWorkspaceOpen(false)}
-                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold text-teal-700 hover:bg-teal-50 transition-colors"
+                  className="w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold hover:bg-amber-50/80 transition-colors"
+                  style={{ color: 'var(--brand-color)' }}
                 >
                   <ShieldCheck className="h-3.5 w-3.5 shrink-0" />
                   Super Admin Console
@@ -396,19 +397,19 @@ export const DashboardShell: React.FC = () => {
         </nav>
 
         {/* Platform Footer: Super Admin + Install App + Portals/QA */}
-        <div className="p-3 border-t border-slate-200/80 space-y-1.5 bg-slate-50/50">
+        <div className="p-3 border-t border-stone-200/80 space-y-1.5 bg-[#FAF7F2]/75">
           <Link
             to="/super-admin"
-            className="w-full flex items-center justify-between gap-2 px-3 min-h-[36px] rounded-xl text-xs font-semibold text-white shadow-xs transition-opacity hover:opacity-95"
+            className="btn-fluid-gloss w-full flex items-center justify-between gap-2 px-3 min-h-[36px] rounded-xl text-xs font-semibold text-white shadow-xs transition-all hover:opacity-95"
             style={{
-              background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 60%, #115E59 100%)',
+              background: 'linear-gradient(135deg, #160C06 0%, #361B0D 56%, #B8531E 100%)',
             }}
           >
             <span className="inline-flex items-center gap-2 truncate">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-300 shrink-0" />
+              <ShieldCheck className="h-3.5 w-3.5 text-amber-300 shrink-0" />
               Super Admin
             </span>
-            <span className="text-[10px] font-mono text-teal-200">{organizations.length}</span>
+            <span className="text-[10px] font-mono text-amber-200">{organizations.length}</span>
           </Link>
           <PWAInstallButton compact fullWidth />
           <button
@@ -616,7 +617,7 @@ export const DashboardShell: React.FC = () => {
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-4 pb-24 lg:py-6 max-w-[1360px] w-full mx-auto">
+        <main className="flex-1 px-4 sm:px-6 lg:px-8 pt-4 pb-24 lg:py-5 max-w-[1360px] w-full mx-auto fluid-enter">
           <Outlet />
         </main>
       </div>

@@ -701,10 +701,10 @@ export const RentPage: React.FC = () => {
                     key={rail}
                     type="button"
                     onClick={() => setPayForm({ ...payForm, method: rail })}
-                    className={`flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
+                    className={`gloss-chip flex items-center gap-2 px-2.5 py-2 rounded-xl border text-left transition-all cursor-pointer ${
                       selected
-                        ? 'border-teal-600 bg-teal-50/60 ring-1 ring-teal-600/20'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                        ? 'border-amber-700 bg-amber-50/75 ring-1 ring-amber-700/20'
+                        : 'border-stone-200 bg-white hover:bg-stone-50'
                     }`}
                   >
                     <PaymentRailLogo rail={rail} size="xs" />

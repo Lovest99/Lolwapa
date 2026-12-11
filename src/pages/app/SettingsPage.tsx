@@ -19,6 +19,7 @@ import {
   DiscHubAcceptedStrip,
   DiscHubLogo,
   EmptyState,
+  FluidGloss,
   Input,
   Modal,
   PhotoUpload,
@@ -305,7 +306,7 @@ export const SettingsPage: React.FC = () => {
                 <input
                   type="color"
                   aria-label="Pick brand color"
-                  value={/^#[0-9A-Fa-f]{6}$/.test(orgForm.brandColor) ? orgForm.brandColor : '#0F766E'}
+                  value={/^#[0-9A-Fa-f]{6}$/.test(orgForm.brandColor) ? orgForm.brandColor : '#B8531E'}
                   onChange={(e) => {
                     setOrgForm({ ...orgForm, brandColor: e.target.value });
                     validateOrgField('brandColor', e.target.value);
@@ -319,7 +320,7 @@ export const SettingsPage: React.FC = () => {
                     onChange={(e) => setOrgForm({ ...orgForm, brandColor: e.target.value })}
                     onBlur={(e) => validateOrgField('brandColor', e.target.value)}
                     error={orgErrors.brandColor}
-                    placeholder="#0F766E"
+                    placeholder="#B8531E"
                   />
                 </div>
               </div>
@@ -338,8 +339,8 @@ export const SettingsPage: React.FC = () => {
           />
 
           {/* Multi-Tenant Workspace & DiscHub Payment Gateway Card */}
-          <div className="surface-tint-brand rounded-2xl border border-slate-200/90 p-4 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
+          <FluidGloss tone="brand" interactive={false} className="rounded-2xl p-4 space-y-3">
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <DiscHubLogo compact />
                 <span className="text-xs text-slate-400">·</span>
@@ -354,28 +355,30 @@ export const SettingsPage: React.FC = () => {
                 Manage in Super Admin
               </Link>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <div className="bg-white/90 border border-slate-200/70 rounded-xl px-3 py-2">
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div className="bg-white/90 border border-stone-200/80 rounded-xl px-3 py-2">
                 <p className="text-slate-500">Workspace domain</p>
                 <p className="font-mono font-semibold text-slate-900 truncate mt-0.5">
                   {orgForm.customDomain || `${orgForm.slug}.lolwapa.app`}
                 </p>
               </div>
-              <div className="bg-white/90 border border-slate-200/70 rounded-xl px-3 py-2">
+              <div className="bg-white/90 border border-stone-200/80 rounded-xl px-3 py-2">
                 <p className="text-slate-500">Plan &amp; quota</p>
                 <p className="font-semibold text-slate-900 capitalize mt-0.5">
                   {orgForm.plan} · {orgForm.unitQuota} units
                 </p>
               </div>
-              <div className="bg-white/90 border border-slate-200/70 rounded-xl px-3 py-2">
+              <div className="bg-white/90 border border-stone-200/80 rounded-xl px-3 py-2">
                 <p className="text-slate-500">Active DiscHub rails</p>
                 <p className="font-mono font-semibold text-slate-900 mt-0.5">
                   {orgForm.enabledPaymentRails.length} local rails live
                 </p>
               </div>
             </div>
-            <DiscHubAcceptedStrip rails={orgForm.enabledPaymentRails} />
-          </div>
+            <div className="relative z-10">
+              <DiscHubAcceptedStrip rails={orgForm.enabledPaymentRails} />
+            </div>
+          </FluidGloss>
 
           <div className="pt-3 border-t border-slate-100 flex justify-end">
             <Button type="submit">Save organization</Button>

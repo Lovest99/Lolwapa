@@ -41,7 +41,7 @@ class AppErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#F6F7F9] flex items-center justify-center p-6">
+        <div className="min-h-screen bg-[#FAF7F2] flex items-center justify-center p-6">
           <div className="surface-card max-w-md w-full p-6 sm:p-7 text-center space-y-4">
             <div className="mx-auto h-12 w-12 rounded-2xl bg-amber-50 border border-amber-200/80 text-amber-700 flex items-center justify-center">
               <AlertTriangle className="h-5 w-5" />
@@ -86,7 +86,7 @@ class AppErrorBoundary extends React.Component<
 export default function App() {
   useEffect(() => {
     const syncBrand = () => {
-      const color = lolwapaApi.getSnapshot().settings.org.brandColor || '#0F766E';
+      const color = lolwapaApi.getSnapshot().settings.org.brandColor || '#B8531E';
       document.documentElement.style.setProperty('--brand-color', color);
     };
     syncBrand();

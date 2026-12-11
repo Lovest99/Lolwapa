@@ -21,17 +21,17 @@ export const PublicLinkShell: React.FC<PublicLinkShellProps> = ({
   subtitle,
   children,
 }) => {
-  const brandColor = org?.brandColor ?? '#0F766E';
+  const brandColor = org?.brandColor ?? '#B8531E';
   const orgName = org?.name ?? 'Lolwapa';
 
   const brandVars = {
     '--brand-color': brandColor,
-    '--brand-color-deep': `color-mix(in srgb, ${brandColor} 78%, #020617)`,
-    '--brand-color-bright': `color-mix(in srgb, ${brandColor} 84%, #2DD4BF)`,
-    '--brand-color-soft': `color-mix(in srgb, ${brandColor} 8%, white)`,
+    '--brand-color-deep': `color-mix(in srgb, ${brandColor} 72%, #1C0E07)`,
+    '--brand-color-bright': `color-mix(in srgb, ${brandColor} 78%, #F59E0B)`,
+    '--brand-color-soft': `color-mix(in srgb, ${brandColor} 10%, #FFFBF5)`,
     '--brand-color-ring': `color-mix(in srgb, ${brandColor} 24%, transparent)`,
-    '--brand-gradient': `linear-gradient(135deg, color-mix(in srgb, ${brandColor} 78%, #020617) 0%, ${brandColor} 58%, color-mix(in srgb, ${brandColor} 84%, #2DD4BF) 100%)`,
-    '--brand-surface-gradient': `linear-gradient(135deg, color-mix(in srgb, ${brandColor} 7%, white) 0%, #FFFFFF 65%, color-mix(in srgb, ${brandColor} 4%, #F8FAFC) 100%)`,
+    '--brand-gradient': `linear-gradient(135deg, color-mix(in srgb, ${brandColor} 78%, #F59E0B) 0%, ${brandColor} 52%, color-mix(in srgb, ${brandColor} 72%, #1C0E07) 100%)`,
+    '--brand-surface-gradient': `linear-gradient(135deg, color-mix(in srgb, ${brandColor} 9%, #FFFBF5) 0%, #FFFFFF 64%, color-mix(in srgb, ${brandColor} 4%, #FAF6F0) 100%)`,
   } as React.CSSProperties;
 
   return (
@@ -89,16 +89,16 @@ export const PublicLinkShell: React.FC<PublicLinkShellProps> = ({
         </div>
       </header>
 
-      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 sm:py-7 text-base">
+      <main className="flex-1 w-full max-w-3xl mx-auto px-4 sm:px-6 py-4 sm:py-6 text-base fluid-enter">
         {children}
       </main>
 
-      <footer className="border-t border-slate-200/80 bg-white px-4 py-4 mt-8">
+      <footer className="border-t border-stone-950/[0.08] bg-[#FFFDF9] px-4 py-4 mt-8">
         <div className="max-w-3xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-500">
           <div className="flex items-center gap-2.5">
             <LolwapaLogo size="xs" showWordmark={false} />
             <span className="inline-flex items-center gap-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-teal-600 shrink-0" />
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0" style={{ color: brandColor }} />
               {orgName} · Verified Lolwapa Link · DiscHub Pay
             </span>
           </div>

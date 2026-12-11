@@ -76,18 +76,18 @@ const TicketCardContent: React.FC<{
       draggable={draggable}
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
-      className={`group bg-white border rounded-xl transition-all duration-150 ${
+      className={`group bg-gradient-to-b from-white to-slate-50/75 border rounded-xl transition-all duration-150 ${
         isDragging
           ? 'opacity-45 scale-[0.98] border-slate-300'
           : sla.breached
-          ? 'border-red-300/80 hover:border-red-400 shadow-[0_1px_2px_rgba(185,28,28,0.05)]'
-          : 'border-slate-950/[0.08] hover:border-slate-950/[0.16] shadow-[0_1px_2px_rgba(15,23,42,0.025)]'
+          ? 'border-red-300/85 hover:border-red-400 shadow-[inset_0_1px_0_rgba(255,255,255,0.98),0_2px_6px_-2px_rgba(185,28,28,0.12)]'
+          : 'border-slate-950/[0.08] hover:border-slate-950/[0.18] shadow-[inset_0_1px_0_rgba(255,255,255,0.98),0_2px_8px_-4px_rgba(15,23,42,0.1)] hover:-translate-y-0.5'
       }`}
     >
       <button
         type="button"
         onClick={onClick}
-        className="w-full text-left p-3.5 space-y-2.5 cursor-pointer min-h-[44px]"
+        className="w-full text-left p-3 space-y-2 cursor-pointer min-h-[44px]"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex items-center gap-1.5">
@@ -113,12 +113,12 @@ const TicketCardContent: React.FC<{
         </h4>
 
         {firstPhoto && (
-          <div className="relative h-24 w-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200/70">
+          <div className="relative h-22 w-full rounded-lg overflow-hidden bg-slate-100 border border-slate-200/70">
             <img
               src={firstPhoto}
               alt={ticket.title}
               referrerPolicy="no-referrer"
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
             />
             {ticket.photos.length > 1 && (
               <span className="absolute bottom-1.5 right-1.5 inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-950/75 text-white text-[10px] font-mono tabular-nums">
@@ -161,7 +161,7 @@ const TicketCardContent: React.FC<{
 
       {/* Accessible one-click stage advance for keyboard/trackpad users on desktop */}
       {onQuickAdvance && nextStageLabel && (
-        <div className="hidden md:flex justify-end px-3 pb-2.5 pt-0">
+        <div className="hidden md:flex justify-end px-3 pb-2 pt-0">
           <button
             type="button"
             onClick={(e) => {
@@ -212,7 +212,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
   return (
     <>
       {/* Desktop Kanban Board (horizontal overflow safe for medium screens, 6-col on xl) */}
-      <div className="hidden md:grid md:grid-cols-3 xl:grid-cols-6 gap-3.5 items-start">
+      <div className="hidden md:grid md:grid-cols-3 xl:grid-cols-6 gap-3 items-start">
         {KANBAN_COLUMNS.map((status) => {
           const colItems = grouped[status];
           const isOver = dropTargetCol === status;
@@ -239,10 +239,10 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   }
                 }
               }}
-              className={`rounded-2xl border p-2.5 min-h-[280px] transition-colors ${
+              className={`rounded-2xl border p-2.5 min-h-[260px] transition-colors ${
                 isOver
                   ? 'border-dashed'
-                  : 'bg-slate-200/45 border-slate-950/[0.06]'
+                  : 'bg-slate-200/50 border-slate-950/[0.06] shadow-[inset_0_1px_0_rgba(255,255,255,0.6)]'
               }`}
               style={
                 isOver
@@ -253,7 +253,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
                   : undefined
               }
             >
-              <header className="flex items-center justify-between px-1.5 pb-2.5 mb-2.5 border-b border-slate-200/80">
+              <header className="flex items-center justify-between px-1.5 pb-2 mb-2 border-b border-slate-200/80">
                 <TicketStatusPill status={status} />
                 <span className="text-xs font-mono font-medium tabular-nums text-slate-500">
                   {colItems.length}
@@ -325,7 +325,7 @@ export const KanbanBoard: React.FC<KanbanBoardProps> = ({
               aria-label={`${TICKET_STATUS_LABELS[status]} tickets`}
               className="scroll-mt-16"
             >
-              <div className="sticky top-[52px] z-10 -mx-4 px-4 py-2 bg-[#F6F7F9]/92 backdrop-blur-md border-y border-slate-950/[0.07] flex items-center justify-between">
+              <div className="sticky top-[52px] z-10 -mx-4 px-4 py-2 bg-[#FAF7F2]/94 backdrop-blur-md border-y border-stone-950/[0.08] flex items-center justify-between">
                 <TicketStatusPill status={status} />
                 <span className="text-xs font-mono tabular-nums text-slate-600">
                   {colItems.length} {colItems.length === 1 ? 'ticket' : 'tickets'}
